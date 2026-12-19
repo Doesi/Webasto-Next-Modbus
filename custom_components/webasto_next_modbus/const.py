@@ -15,6 +15,8 @@ MAX_SCAN_INTERVAL: Final = 60
 # Raise a repair issue after this many consecutive failed polls.
 FAILURE_ISSUE_THRESHOLD: Final = 3
 
+CONF_MODBUS_ENABLED: Final = "modbus_enabled"
+DEFAULT_MODBUS_ENABLED: Final = True
 CONF_UNIT_ID: Final = "unit_id"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
 CONF_VARIANT: Final = "variant"
@@ -970,7 +972,7 @@ _SWITCH_REGISTERS_BY_MODEL: Final[dict[str, tuple[RegisterDefinition, ...]]] = {
 def rest_host(data: Mapping[str, Any], options: Mapping[str, Any]) -> str:
     """Return the host of the web interface: the REST host option, else the Modbus host."""
 
-    return str(options.get(CONF_REST_HOST) or data.get("host", ""))
+    return str(options.get(CONF_REST_HOST) or data.get(CONF_REST_HOST) or data.get("host", ""))
 
 
 def normalize_model(model: str | None) -> str:
