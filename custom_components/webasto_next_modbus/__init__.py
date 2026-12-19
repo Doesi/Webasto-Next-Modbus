@@ -36,8 +36,8 @@ from modbus_connection import ModbusTcpParams
 
 from .const import (
     CONF_CHARGING_CONTROL,
-    CONF_MODEL,
     CONF_MODBUS_ENABLED,
+    CONF_MODEL,
     DEFAULT_MODBUS_ENABLED,
     CONF_NAME,
     CONF_SCAN_INTERVAL,
@@ -207,7 +207,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: WebastoConfigEntry) -> b
         entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
     )
     variant = entry.options.get(CONF_VARIANT, entry.data.get(CONF_VARIANT, DEFAULT_VARIANT))
-    model = normalize_model(entry.options.get(CONF_MODEL, entry.data.get(CONF_MODEL, DEFAULT_MODEL)))
+    model = normalize_model(
+        entry.options.get(CONF_MODEL, entry.data.get(CONF_MODEL, DEFAULT_MODEL))
+    )
     max_current = get_max_current_for_variant(variant)
     device_slug = entry.entry_id
     device_name = entry.data.get(CONF_NAME) or entry.title or DEVICE_NAME
