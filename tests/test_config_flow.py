@@ -348,6 +348,41 @@ async def test_reconfigure_aborts_on_identity_collision() -> None:
     assert result.get("reason") == "already_configured"
 
 
+async def test_options_flow_reenables_modbus_with_endpoint_validation() -> None:
+    """Switching back to Modbus validates the endpoint without relying on config-flow methods."""
+
+    entry = MockConfigEntry(
+        domain="webasto_next_modbus",
+        data={
+            CONF_MODBUS_ENABLED: False,
+            CONF_REST_ENABLED: True,
+            CONF_REST_HOST: "192.0.2.80",
+            CONF_MODEL: DEFAULT_MODEL,
+        },
+        options={CONF_MODBUS_ENABLED: False, CONF_REST_ENABLED: True},
+        unique_id="rest-192.0.2.80",
+    )
+    flow = WebastoOptionsFlow()
+    flow.hass = MagicMock()
+    with (
+        patch.object(
+            WebastoOptionsFlow, "config_entry", new_callable=PropertyMock, return_value=entry
+        ),
+        patch(
+            "custom_components.webasto_next_modbus.config_flow._async_validate_modbus_endpoint",
+            AsyncMock(),
+        ) as validate,
+    ):
+        result = await flow.async_step_enable_modbus(
+            {CONF_HOST: "192.0.2.80", CONF_PORT: DEFAULT_PORT, CONF_UNIT_ID: DEFAULT_UNIT_ID}
+        )
+
+    validate.assert_awaited_once()
+    assert result.get("type") == FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_MODBUS_ENABLED] is True
+    assert result["data"][CONF_HOST] == "192.0.2.80"
+
+
 async def test_options_flow_updates_interval() -> None:
     """Ensure options flow stores the chosen scan interval."""
 
