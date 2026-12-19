@@ -129,7 +129,7 @@ async def async_setup_entry(
                 rest,
                 host,
                 runtime.device_name,
-                runtime.coordinator.device_model_name,
+                runtime.model_name,
             )
         )
 
@@ -152,7 +152,7 @@ async def async_setup_entry(
                         rest,
                         host,
                         runtime.device_name,
-                        runtime.coordinator.device_model_name,
+                        runtime.model_name,
                     )
                 ]
             )
@@ -161,7 +161,7 @@ async def async_setup_entry(
         _add_cable_locking_when_reported()
 
         # The other Unite settings: each switch once the wallbox reports its field.
-        model_name = runtime.coordinator.device_model_name
+        model_name = runtime.model_name
 
         def _factory(definition: UniteSettingSwitchDefinition) -> Callable[[], Entity]:
             return lambda: WebastoUniteSettingSwitch(
