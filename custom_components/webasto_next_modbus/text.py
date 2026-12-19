@@ -40,7 +40,7 @@ async def async_setup_entry(
                 rest,
                 host,
                 runtime.device_name,
-                runtime.coordinator.device_model_name,
+                runtime.model_name,
             )
         )
 
