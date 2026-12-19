@@ -79,6 +79,9 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Choose whether this wallbox is accessed through Modbus or REST only."""
 
         if user_input is not None:
+            # Keep accepting the legacy direct Modbus submission shape.
+            if CONF_HOST in user_input:
+                return await self.async_step_modbus(user_input)
             if bool(user_input[CONF_MODBUS_ENABLED]):
                 return await self.async_step_modbus()
             return await self.async_step_rest()
@@ -201,7 +204,6 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 name = normalized_input.get(CONF_NAME, "")
 
                 data = {
-                    CONF_MODBUS_ENABLED: True,
                     CONF_HOST: normalized_input[CONF_HOST],
                     CONF_PORT: normalized_input[CONF_PORT],
                     CONF_UNIT_ID: normalized_input[CONF_UNIT_ID],
@@ -220,7 +222,6 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     title=title,
                     data=data,
                     options={
-                        CONF_MODBUS_ENABLED: True,
                         CONF_SCAN_INTERVAL: normalized_input[CONF_SCAN_INTERVAL],
                         CONF_VARIANT: normalized_input[CONF_VARIANT],
                         CONF_MODEL: normalized_input[CONF_MODEL],
@@ -676,10 +677,6 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
                 elif CONF_NAME in updated_data:
                     updated_data.pop(CONF_NAME)
                 options_data: dict[str, Any] = {
-                    CONF_MODBUS_ENABLED: config_entry.options.get(
-                        CONF_MODBUS_ENABLED,
-                        config_entry.data.get(CONF_MODBUS_ENABLED, DEFAULT_MODBUS_ENABLED),
-                    ),
                     CONF_SCAN_INTERVAL: interval,
                     CONF_VARIANT: variant,
                     CONF_MODEL: model,
@@ -688,6 +685,8 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
                     CONF_CHARGING_CONTROL: model == MODEL_UNITE
                     and bool(user_input.get(CONF_CHARGING_CONTROL, False)),
                 }
+                if not modbus_enabled:
+                    options_data[CONF_MODBUS_ENABLED] = False
                 if rest_enabled:
                     options_data[CONF_REST_USERNAME] = rest_username
                     if rest_host_override:
@@ -696,7 +695,7 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
                         options_data[CONF_REST_PASSWORD] = rest_password
                 title = name or (
                     f"{updated_data[CONF_HOST]} (unit {updated_data[CONF_UNIT_ID]})"
-                    if options_data[CONF_MODBUS_ENABLED]
+                    if options_data.get(CONF_MODBUS_ENABLED, DEFAULT_MODBUS_ENABLED)
                     else f"{rest_host(updated_data, options_data)} (REST)"
                 )
 
