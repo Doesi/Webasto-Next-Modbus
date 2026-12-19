@@ -130,7 +130,6 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_REST_ENABLED: True,
                         CONF_REST_HOST: host,
                         CONF_REST_USERNAME: username,
-                        CONF_REST_PASSWORD: password,
                         CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
                         CONF_MODEL: model,
                         CONF_VARIANT: user_input.get(CONF_VARIANT, DEFAULT_VARIANT),
@@ -442,7 +441,6 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             CONF_REST_ENABLED: True,
                             CONF_REST_HOST: host,
                             CONF_REST_USERNAME: username,
-                            CONF_REST_PASSWORD: password,
                         }
                     )
                     if name:
