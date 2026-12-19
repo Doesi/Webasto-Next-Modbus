@@ -37,6 +37,8 @@ from modbus_connection import ModbusTcpParams
 from .const import (
     CONF_CHARGING_CONTROL,
     CONF_MODEL,
+    CONF_MODBUS_ENABLED,
+    DEFAULT_MODBUS_ENABLED,
     CONF_NAME,
     CONF_SCAN_INTERVAL,
     CONF_UNIT_ID,
@@ -114,13 +116,14 @@ PLATFORMS: list[Platform] = [
 class RuntimeData:
     """Hold runtime objects for a config entry."""
 
-    bridge: ModbusBridge
-    coordinator: WebastoDataCoordinator
+    bridge: ModbusBridge | None
+    coordinator: WebastoDataCoordinator | None
     variant: str
     max_current: int
     device_slug: str
     device_name: str
     model: str = MODEL_NEXT
+    model_name: str = "Next"
     # Unite only: the charging hold and its switch (CONF_CHARGING_CONTROL).
     charging_control: bool = False
     # Present when the REST API is configured (independent of whether it is
@@ -186,113 +189,112 @@ def _async_set_default_manufacturer(
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: WebastoConfigEntry) -> bool:
-    """Set up Webasto Next Modbus from a config entry."""
+    """Set up the wallbox using Modbus, REST, or both."""
 
     global _INTEGRATION_PATH_LOGGED
     if not _INTEGRATION_PATH_LOGGED:
         _LOGGER.debug("Webasto Next Modbus integration loaded from %s", _INTEGRATION_PATH)
         _INTEGRATION_PATH_LOGGED = True
 
-    host = entry.data[CONF_HOST]
-    port = entry.data[CONF_PORT]
-    unit_id = entry.data[CONF_UNIT_ID]
+    modbus_enabled = bool(
+        entry.options.get(
+            CONF_MODBUS_ENABLED,
+            entry.data.get(CONF_MODBUS_ENABLED, DEFAULT_MODBUS_ENABLED),
+        )
+    )
     scan_interval = entry.options.get(
         CONF_SCAN_INTERVAL,
         entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
     )
-
     variant = entry.options.get(CONF_VARIANT, entry.data.get(CONF_VARIANT, DEFAULT_VARIANT))
-    model = normalize_model(
-        entry.options.get(CONF_MODEL, entry.data.get(CONF_MODEL, DEFAULT_MODEL))
-    )
+    model = normalize_model(entry.options.get(CONF_MODEL, entry.data.get(CONF_MODEL, DEFAULT_MODEL)))
     max_current = get_max_current_for_variant(variant)
-    # The config entry ID is the wallbox's identity: it doesn't change when
-    # the host is reconfigured, unlike the host-based slug used before 1.3.
     device_slug = entry.entry_id
     device_name = entry.data.get(CONF_NAME) or entry.title or DEVICE_NAME
-
-    # Home Assistant's modbus integration owns the connection: entries (of
-    # any integration) that talk to the same wallbox share it, and it is
-    # released when this entry unloads or its setup fails. Getting the unit
-    # does no I/O; an unreachable wallbox surfaces from the first refresh
-    # below as ConfigEntryNotReady, and Home Assistant retries the setup.
-    try:
-        unit = async_get_unit(hass, entry, ModbusTcpParams(host=host, port=port), unit_id)
-    except HomeAssistantError as err:
-        raise ConfigEntryNotReady(
-            translation_domain=DOMAIN,
-            translation_key="cannot_connect",
-            translation_placeholders={"error": str(err)},
-        ) from err
-
-    bridge = ModbusBridge(
-        unit,
-        host=host,
-        port=port,
-        unit_id=unit_id,
-        registers=get_readable_registers(model),
-        model=model,
-    )
-    # Unite charging control: the hold is restored before the first poll and
-    # before the platforms, so neither a restart nor a disabled switch
-    # entity loses it, and the first poll writes 0 A again.
-    charging_control = model == MODEL_UNITE and bool(
-        entry.options.get(CONF_CHARGING_CONTROL, False)
-    )
-    # Loaded for every model: after a change from the Unite to the Next, or
-    # with the option off, an active hold is lifted after the first poll.
-    hold_store = _charging_hold_store(hass, entry.entry_id)
-    stored_data = await hold_store.async_load()
-    stored_hold = ChargingHold.from_dict(stored_data) if stored_data is not None else None
-    if charging_control and stored_hold is not None:
-        bridge.restore_charging_hold(stored_hold)
-
-    update_interval = timedelta(seconds=_clamp(scan_interval, MIN_SCAN_INTERVAL, MAX_SCAN_INTERVAL))
-    coordinator = WebastoDataCoordinator(
-        hass,
-        entry.entry_id,
-        bridge,
-        update_interval,
-        device_slug,
-        config_entry=entry,
-        device_model_name=get_model_display_name(model),
-        model=model,
-        charging_fallback_current=max_current if charging_control else None,
-    )
-    if charging_control:
-
-        @callback
-        def _charging_hold_changed() -> None:
-            # Saved at once, as a task of the entry: the entry waits for it
-            # when it unloads, so a reload right after a change keeps it.
-            entry.async_create_task(
-                hass,
-                hold_store.async_save(bridge.charging_hold.as_dict()),
-                f"{DOMAIN} save charging hold {entry.entry_id}",
-            )
-            # The Charging enabled switch takes its state from the bridge.
-            coordinator.async_update_listeners()
-
-        bridge.set_charging_hold_listener(_charging_hold_changed)
-
-    def _create_background_task(coro: Coroutine[Any, Any, None]) -> asyncio.Task[None]:
-        return entry.async_create_background_task(
-            hass, coro, name=f"{DOMAIN} life bit {entry.entry_id}"
-        )
+    model_name = get_model_display_name(model)
+    bridge: ModbusBridge | None = None
+    coordinator: WebastoDataCoordinator | None = None
+    rest_coordinator: WebastoRestCoordinator | None = None
+    charging_control = False
 
     _async_set_default_manufacturer(hass, entry, device_slug, model)
 
     try:
-        await coordinator.async_config_entry_first_refresh()
-        if not charging_control and stored_hold is not None:
-            await _async_lift_stored_hold(hold_store, bridge, stored_hold, max_current)
+        if modbus_enabled:
+            host = str(entry.data[CONF_HOST])
+            port = int(entry.data[CONF_PORT])
+            unit_id = int(entry.data[CONF_UNIT_ID])
+            try:
+                unit = async_get_unit(
+                    hass, entry, ModbusTcpParams(host=host, port=port), unit_id
+                )
+            except HomeAssistantError as err:
+                raise ConfigEntryNotReady(
+                    translation_domain=DOMAIN,
+                    translation_key="cannot_connect",
+                    translation_placeholders={"error": str(err)},
+                ) from err
 
-        rest_coordinator: WebastoRestCoordinator | None = None
+            bridge = ModbusBridge(
+                unit,
+                host=host,
+                port=port,
+                unit_id=unit_id,
+                registers=get_readable_registers(model),
+                model=model,
+            )
+            charging_control = model == MODEL_UNITE and bool(
+                entry.options.get(CONF_CHARGING_CONTROL, False)
+            )
+            hold_store = _charging_hold_store(hass, entry.entry_id)
+            stored_data = await hold_store.async_load()
+            stored_hold = ChargingHold.from_dict(stored_data) if stored_data is not None else None
+            if charging_control and stored_hold is not None:
+                bridge.restore_charging_hold(stored_hold)
+
+            update_interval = timedelta(
+                seconds=_clamp(scan_interval, MIN_SCAN_INTERVAL, MAX_SCAN_INTERVAL)
+            )
+            coordinator = WebastoDataCoordinator(
+                hass,
+                entry.entry_id,
+                bridge,
+                update_interval,
+                device_slug,
+                config_entry=entry,
+                device_model_name=model_name,
+                model=model,
+                charging_fallback_current=max_current if charging_control else None,
+            )
+            if charging_control:
+                @callback
+                def _charging_hold_changed() -> None:
+                    entry.async_create_task(
+                        hass,
+                        hold_store.async_save(bridge.charging_hold.as_dict()),
+                        f"{DOMAIN} save charging hold {entry.entry_id}",
+                    )
+                    coordinator.async_update_listeners()
+
+                bridge.set_charging_hold_listener(_charging_hold_changed)
+
+            await coordinator.async_config_entry_first_refresh()
+            if not charging_control and stored_hold is not None:
+                await _async_lift_stored_hold(hold_store, bridge, stored_hold, max_current)
+
+            def _create_background_task(
+                coro: Coroutine[Any, Any, None],
+            ) -> asyncio.Task[None]:
+                return entry.async_create_background_task(
+                    hass, coro, name=f"{DOMAIN} life bit {entry.entry_id}"
+                )
+
+            await bridge.start_life_bit_loop(_create_background_task)
+
         if (rest_client := build_rest_client(hass, entry, model)) is not None:
-            rest_coordinator = WebastoRestCoordinator(hass, entry, rest_client, device_slug, model)
-
-        # Start the Life Bit loop after coordinator is ready
-        await bridge.start_life_bit_loop(_create_background_task)
+            rest_coordinator = WebastoRestCoordinator(
+                hass, entry, rest_client, device_slug, model
+            )
 
         entry.runtime_data = RuntimeData(
             bridge=bridge,
@@ -302,22 +304,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: WebastoConfigEntry) -> b
             device_slug=device_slug,
             device_name=device_name,
             model=model,
+            model_name=model_name,
             rest_coordinator=rest_coordinator,
             charging_control=charging_control,
         )
-
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-
         if rest_coordinator is not None:
             rest_coordinator.async_start_initial_refresh()
     except BaseException:
-        # Stop the life-bit loop; Home Assistant then releases the connection
-        # (the wallbox accepts only one Modbus TCP connection).
-        await _async_shutdown_runtime(bridge)
+        if bridge is not None:
+            await _async_shutdown_runtime(bridge)
+        if rest_coordinator is not None:
+            await rest_coordinator.client.disconnect()
         raise
 
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
-
     return True
 
 
@@ -422,7 +423,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: WebastoConfigEntry) -> 
     runtime: RuntimeData | None = getattr(entry, "runtime_data", None)
     if runtime is not None:
         _LOGGER.debug("Stopping life bit loop and closing connection...")
-        await _async_shutdown_runtime(runtime.bridge)
+        if runtime.bridge is not None:
+            await _async_shutdown_runtime(runtime.bridge)
         if runtime.rest_coordinator is not None:
             await runtime.rest_coordinator.client.disconnect()
         _LOGGER.debug("Connection closed for entry %s", entry.entry_id)
