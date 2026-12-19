@@ -292,6 +292,11 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """
 
         entry = self._get_reconfigure_entry()
+        if not entry.options.get(
+            CONF_MODBUS_ENABLED,
+            entry.data.get(CONF_MODBUS_ENABLED, DEFAULT_MODBUS_ENABLED),
+        ):
+            return await self.async_step_reconfigure_rest(user_input)
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -381,6 +386,94 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             # Keep what the user typed when the test failed.
             data_schema = self.add_suggested_values_to_schema(data_schema, user_input)
         return self.async_show_form(step_id="reconfigure", data_schema=data_schema, errors=errors)
+
+    async def async_step_reconfigure_rest(
+        self, user_input: Mapping[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Reconfigure a REST-only wallbox without touching Modbus."""
+
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        current_host = rest_host(entry.data, entry.options)
+        current_username = entry.options.get(
+            CONF_REST_USERNAME, entry.data.get(CONF_REST_USERNAME, DEFAULT_REST_USERNAME)
+        )
+        if user_input is not None:
+            host = str(user_input[CONF_REST_HOST]).strip()
+            username = str(user_input[CONF_REST_USERNAME]).strip()
+            password = str(user_input.get(CONF_REST_PASSWORD, "")).strip() or str(
+                entry.options.get(CONF_REST_PASSWORD, entry.data.get(CONF_REST_PASSWORD, ""))
+            )
+            name = str(user_input.get(CONF_NAME, "")).strip()
+            model = entry.options.get(CONF_MODEL, entry.data.get(CONF_MODEL, DEFAULT_MODEL))
+            if not _is_valid_rest_host(host):
+                errors[CONF_REST_HOST] = "invalid_rest_host"
+            elif not password:
+                errors["base"] = "rest_password_required"
+            else:
+                try:
+                    await _async_validate_rest(self.hass, host, username, password, model)
+                except AuthenticationError:
+                    errors["base"] = "invalid_auth"
+                except RestClientError as err:
+                    _LOGGER.warning("REST API validation failed during reconfigure: %s", err)
+                    errors["base"] = "rest_cannot_connect"
+                else:
+                    unique_id = f"rest-{host.lower()}"
+                    for other in self._async_current_entries():
+                        if other.entry_id != entry.entry_id and other.unique_id == unique_id:
+                            return self.async_abort(reason="already_configured")
+                    new_data = dict(entry.data)
+                    new_data.pop(CONF_HOST, None)
+                    new_data.pop(CONF_PORT, None)
+                    new_data.pop(CONF_UNIT_ID, None)
+                    new_data.update({
+                        CONF_MODBUS_ENABLED: False,
+                        CONF_REST_ENABLED: True,
+                        CONF_REST_HOST: host,
+                        CONF_REST_USERNAME: username,
+                        CONF_REST_PASSWORD: password,
+                    })
+                    if name:
+                        new_data[CONF_NAME] = name
+                    else:
+                        new_data.pop(CONF_NAME, None)
+                    new_options = dict(entry.options)
+                    new_options.update({
+                        CONF_MODBUS_ENABLED: False,
+                        CONF_REST_ENABLED: True,
+                        CONF_REST_HOST: host,
+                        CONF_REST_USERNAME: username,
+                        CONF_REST_PASSWORD: password,
+                    })
+                    self.hass.config_entries.async_update_entry(
+                        entry,
+                        data=new_data,
+                        options=new_options,
+                        title=name or f"{host} (REST)",
+                        unique_id=unique_id,
+                    )
+                    return self.async_abort(reason="reconfigure_successful")
+
+        schema = vol.Schema({
+            vol.Required(CONF_REST_HOST, default=current_host): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
+            ),
+            vol.Required(CONF_REST_USERNAME, default=current_username): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
+            ),
+            vol.Optional(CONF_REST_PASSWORD): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+            ),
+            vol.Optional(CONF_NAME, default=entry.data.get(CONF_NAME, "")): vol.All(
+                str, vol.Length(max=100)
+            ),
+        })
+        if user_input is not None:
+            schema = self.add_suggested_values_to_schema(schema, user_input)
+        return self.async_show_form(
+            step_id="reconfigure_rest", data_schema=schema, errors=errors
+        )
 
     async def async_step_reauth(
         self, entry_data: Mapping[str, Any]
