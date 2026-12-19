@@ -537,8 +537,14 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
             # Empty means "same host as Modbus".
             rest_host_override = str(user_input.get(CONF_REST_HOST, "")).strip()
 
+            modbus_enabled = config_entry.options.get(
+                CONF_MODBUS_ENABLED,
+                config_entry.data.get(CONF_MODBUS_ENABLED, DEFAULT_MODBUS_ENABLED),
+            )
             if interval < MIN_SCAN_INTERVAL or interval > MAX_SCAN_INTERVAL:
                 errors["base"] = "invalid_interval"
+            elif not modbus_enabled and not rest_enabled:
+                errors["base"] = "rest_required_for_rest_only"
             elif (
                 rest_enabled and rest_host_override and not _is_valid_rest_host(rest_host_override)
             ):
@@ -576,12 +582,6 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
                     updated_data[CONF_NAME] = name
                 elif CONF_NAME in updated_data:
                     updated_data.pop(CONF_NAME)
-                title = name or (
-                    f"{updated_data[CONF_HOST]} (unit {updated_data[CONF_UNIT_ID]})"
-                    if updated_data.get(CONF_MODBUS_ENABLED, True)
-                    else f"{rest_host(updated_data, options_data)} (REST)"
-                )
-
                 options_data: dict[str, Any] = {
                     CONF_MODBUS_ENABLED: config_entry.options.get(
                         CONF_MODBUS_ENABLED,
@@ -601,6 +601,11 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
                         options_data[CONF_REST_HOST] = rest_host_override
                     if rest_password:
                         options_data[CONF_REST_PASSWORD] = rest_password
+                title = name or (
+                    f"{updated_data[CONF_HOST]} (unit {updated_data[CONF_UNIT_ID]})"
+                    if options_data[CONF_MODBUS_ENABLED]
+                    else f"{rest_host(updated_data, options_data)} (REST)"
+                )
 
                 # Apply data, title and options in one update so the update
                 # listener reloads the entry once. Finishing the flow with the
