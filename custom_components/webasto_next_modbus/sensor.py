@@ -177,7 +177,9 @@ async def async_setup_entry(
     # Only used for the device page link to the web interface.
     host = rest_host(entry.data, entry.options)
 
-    entities: list[SensorEntity] = [
+    entities: list[SensorEntity] = []
+    if runtime.coordinator is not None and runtime.bridge is not None:
+        entities.extend([
         WebastoSensor(
             runtime.coordinator,
             runtime.bridge,
@@ -186,7 +188,8 @@ async def async_setup_entry(
             runtime.device_name,
         )
         for definition in get_sensor_registers(runtime.model)
-    ]
+        ])
+
 
     # The Next and the Unite serve different REST fields.
     rest = runtime.rest_coordinator
