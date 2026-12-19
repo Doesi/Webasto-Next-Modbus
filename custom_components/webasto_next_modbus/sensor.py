@@ -192,7 +192,6 @@ async def async_setup_entry(
             ]
         )
 
-
     # The Next and the Unite serve different REST fields.
     rest = runtime.rest_coordinator
     if rest is not None and runtime.model == MODEL_NEXT:
