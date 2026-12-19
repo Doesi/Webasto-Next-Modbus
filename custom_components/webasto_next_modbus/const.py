@@ -970,9 +970,13 @@ _SWITCH_REGISTERS_BY_MODEL: Final[dict[str, tuple[RegisterDefinition, ...]]] = {
 
 
 def rest_host(data: Mapping[str, Any], options: Mapping[str, Any]) -> str:
-    """Return the host of the web interface: the REST host option, else the Modbus host."""
+    """Return the configured REST host, falling back to the legacy Modbus host."""
 
-    return str(options.get(CONF_REST_HOST) or data.get(CONF_REST_HOST) or data.get("host", ""))
+    return str(
+        options.get(CONF_REST_HOST)
+        or data.get(CONF_REST_HOST)
+        or data.get("host", "")
+    )
 
 
 def normalize_model(model: str | None) -> str:
