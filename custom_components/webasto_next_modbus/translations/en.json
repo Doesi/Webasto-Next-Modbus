@@ -52,6 +52,16 @@
           "scan_interval": "Update interval (seconds)",
           "name": "Name (optional)"
         }
+      },
+      "reconfigure_rest": {
+        "title": "Reconfigure REST API",
+        "description": "Update the REST API connection. Modbus remains disabled.",
+        "data": {
+          "rest_host": "REST API host (IP address or hostname)",
+          "rest_username": "REST API username",
+          "rest_password": "REST API password (leave empty to keep current)",
+          "name": "Name (optional)"
+        }
       }
     },
     "error": {
