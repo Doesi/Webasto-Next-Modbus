@@ -3,16 +3,10 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to Webasto Next",
-        "description": "Enter the connection details for your wallbox.",
+        "title": "Connection type",
+        "description": "Choose whether to use Modbus TCP or the REST API only.",
         "data": {
-          "host": "Host (IP address or hostname)",
-          "port": "Port",
-          "unit_id": "Unit ID",
-          "scan_interval": "Update interval (seconds)",
-          "model": "Wallbox model",
-          "variant": "Variant",
-          "name": "Name (optional)"
+          "modbus_enabled": "Enable Modbus TCP"
         }
       },
       "reconfigure": {
@@ -32,13 +26,40 @@
           "rest_username": "REST API Username",
           "rest_password": "REST API Password"
         }
+      },
+      "modbus": {
+        "title": "Connect through Modbus",
+        "description": "Enter the Modbus TCP connection details.",
+        "data": {
+          "host": "Host (IP address or hostname)",
+          "port": "Port",
+          "unit_id": "Unit ID",
+          "scan_interval": "Update interval (seconds)",
+          "model": "Wallbox model",
+          "variant": "Variant",
+          "name": "Name (optional)"
+        }
+      },
+      "rest": {
+        "title": "Connect through REST API only",
+        "description": "No Modbus connection, polling, writes or keep-alive will be started.",
+        "data": {
+          "rest_host": "REST API host (IP address or hostname)",
+          "rest_username": "REST API username",
+          "rest_password": "REST API password",
+          "model": "Wallbox model",
+          "variant": "Variant",
+          "scan_interval": "Update interval (seconds)",
+          "name": "Name (optional)"
+        }
       }
     },
     "error": {
       "cannot_connect": "Failed to connect. Check host, port, and Modbus configuration.",
       "invalid_auth": "The wallbox rejected these REST API credentials.",
       "rest_cannot_connect": "Could not reach the REST API. Check the network and try again.",
-      "unknown": "Unexpected error"
+      "unknown": "Unexpected error",
+      "rest_required_for_rest_only": "REST API must remain enabled when Modbus is disabled."
     },
     "abort": {
       "already_configured": "This wallbox is already configured.",
@@ -76,7 +97,8 @@
       "rest_cannot_connect": "Could not connect to REST API. Check credentials and network.",
       "invalid_rest_host": "Enter a hostname or IP address only, without https://, a port or a path.",
       "rest_connection_failed": "Could not connect to REST API. Check credentials and network.",
-      "invalid_auth": "The username or password was rejected by the wallbox."
+      "invalid_auth": "The username or password was rejected by the wallbox.",
+      "rest_required_for_rest_only": "Enable the REST API or enable Modbus TCP."
     }
   },
   "entity": {
