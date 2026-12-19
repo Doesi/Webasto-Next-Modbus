@@ -97,7 +97,9 @@ async def async_setup_entry(
     # Only used for the device page link to the web interface.
     host = rest_host(entry.data, entry.options)
 
-    entities: list[SwitchEntity] = [
+    entities: list[SwitchEntity] = []
+    if runtime.coordinator is not None and runtime.bridge is not None:
+        entities.extend([
         WebastoPhaseSwitch(
             runtime.coordinator,
             runtime.bridge,
@@ -106,7 +108,7 @@ async def async_setup_entry(
             runtime.device_name,
         )
         for register in get_switch_registers(runtime.model)
-    ]
+        ])
 
     # The Unite has no start/stop-session register (5006): charging is
     # stopped and started through the current limit (5004) instead.
