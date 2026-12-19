@@ -51,7 +51,7 @@ async def async_setup_entry(
                 rest,
                 host,
                 runtime.device_name,
-                runtime.coordinator.device_model_name,
+                runtime.model_name,
             )
         )
 
@@ -60,7 +60,7 @@ async def async_setup_entry(
     # Authorization mode: a config select, disabled by default, because
     # autostart lets anyone charge. The read-only sensor stays the default.
     if rest is not None and runtime.model == MODEL_UNITE:
-        model_name = runtime.coordinator.device_model_name
+        model_name = runtime.model_name
         add_rest_entities_when_reported(
             entry,
             rest,
