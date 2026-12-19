@@ -772,7 +772,6 @@ async def test_rest_only_setup_never_creates_a_modbus_unit(hass: HomeAssistant) 
             CONF_REST_ENABLED: True,
             CONF_REST_HOST: "192.0.2.80",
             CONF_REST_USERNAME: "admin",
-            CONF_REST_PASSWORD: "secret",
             CONF_MODEL: MODEL_NEXT,
             CONF_VARIANT: VARIANT_22_KW,
             CONF_SCAN_INTERVAL: 10,
