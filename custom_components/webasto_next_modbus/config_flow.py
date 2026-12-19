@@ -20,9 +20,8 @@ from modbus_connection import ModbusTcpParams
 
 from .const import (
     CONF_CHARGING_CONTROL,
-    CONF_MODEL,
     CONF_MODBUS_ENABLED,
-    DEFAULT_MODBUS_ENABLED,
+    CONF_MODEL,
     CONF_NAME,
     CONF_REST_ENABLED,
     CONF_REST_HOST,
@@ -32,6 +31,7 @@ from .const import (
     CONF_UNIT_ID,
     CONF_VARIANT,
     DEFAULT_MODEL,
+    DEFAULT_MODBUS_ENABLED,
     DEFAULT_PORT,
     DEFAULT_REST_USERNAME,
     DEFAULT_SCAN_INTERVAL,
