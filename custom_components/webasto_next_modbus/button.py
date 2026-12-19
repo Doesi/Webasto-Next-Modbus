@@ -38,7 +38,9 @@ async def async_setup_entry(
     # Only used for the device page link to the web interface.
     host = rest_host(entry.data, entry.options)
 
-    entities: list[ButtonEntity] = [
+    entities: list[ButtonEntity] = []
+    if runtime.coordinator is not None and runtime.bridge is not None:
+        entities.extend([
         WebastoButton(
             runtime.coordinator,
             runtime.bridge,
@@ -47,7 +49,7 @@ async def async_setup_entry(
             runtime.device_name,
         )
         for register in get_button_registers(runtime.model)
-    ]
+        ])
 
     # Restart is a REST action (Next and Unite).
     if (rest := runtime.rest_coordinator) is not None:
