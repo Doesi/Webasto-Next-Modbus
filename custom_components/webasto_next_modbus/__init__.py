@@ -271,6 +271,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: WebastoConfigEntry) -> b
             if charging_control:
                 @callback
                 def _charging_hold_changed() -> None:
+                    assert bridge is not None and coordinator is not None
                     entry.async_create_task(
                         hass,
                         hold_store.async_save(bridge.charging_hold.as_dict()),
@@ -586,7 +587,9 @@ def _require_session_command_support(runtime: RuntimeData) -> None:
     """
 
     if runtime.bridge is None or runtime.coordinator is None:
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="modbus_disabled")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="modbus_disabled"
+        )
     if runtime.model == MODEL_NEXT or runtime.charging_control:
         return
     raise ServiceValidationError(
@@ -612,7 +615,9 @@ async def _async_write(
 
     register = get_register(register_key)
     if runtime.bridge is None:
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="modbus_disabled")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="modbus_disabled"
+        )
     try:
         await runtime.bridge.async_write_register(register, value)
     except WebastoModbusError as err:
@@ -644,7 +649,9 @@ async def _async_service_set_failsafe(call: ServiceCall) -> None:
     runtime = _resolve_runtime(call.hass, call)
     amps = min(int(call.data["amps"]), runtime.max_current)
     if runtime.coordinator is None:
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="modbus_disabled")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="modbus_disabled"
+        )
     await _async_write(call.hass, runtime, "failsafe_current_a", amps)
     if "timeout_s" in call.data:
         try:
