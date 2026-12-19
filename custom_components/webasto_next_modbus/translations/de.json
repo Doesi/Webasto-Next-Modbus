@@ -52,6 +52,16 @@
           "scan_interval": "Aktualisierungsintervall (Sekunden)",
           "name": "Name (optional)"
         }
+      },
+      "reconfigure_rest": {
+        "title": "REST-API neu konfigurieren",
+        "description": "REST-API-Verbindung aktualisieren. Modbus bleibt deaktiviert.",
+        "data": {
+          "rest_host": "REST-API-Host (IP-Adresse oder Hostname)",
+          "rest_username": "REST-API-Benutzername",
+          "rest_password": "REST-API-Passwort (leer lassen, um das aktuelle zu behalten)",
+          "name": "Name (optional)"
+        }
       }
     },
     "error": {
