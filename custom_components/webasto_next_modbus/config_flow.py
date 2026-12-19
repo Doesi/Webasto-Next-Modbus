@@ -521,7 +521,9 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
             CONF_REST_USERNAME,
             config_entry.data.get(CONF_REST_USERNAME, DEFAULT_REST_USERNAME),
         )
-        current_rest_host = config_entry.options.get(CONF_REST_HOST, "")
+        current_rest_host = config_entry.options.get(
+            CONF_REST_HOST, config_entry.data.get(CONF_REST_HOST, "")
+        )
         current_charging_control = bool(config_entry.options.get(CONF_CHARGING_CONTROL, False))
 
         if user_input is not None:
@@ -557,7 +559,7 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
                 try:
                     await _async_validate_rest(
                         self.hass,
-                        rest_host_override or config_entry.data[CONF_HOST],
+                        rest_host_override or rest_host(config_entry.data, config_entry.options),
                         rest_username,
                         rest_password,
                         model,
@@ -574,9 +576,17 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
                     updated_data[CONF_NAME] = name
                 elif CONF_NAME in updated_data:
                     updated_data.pop(CONF_NAME)
-                title = name or f"{updated_data[CONF_HOST]} (unit {updated_data[CONF_UNIT_ID]})"
+                title = name or (
+                    f"{updated_data[CONF_HOST]} (unit {updated_data[CONF_UNIT_ID]})"
+                    if updated_data.get(CONF_MODBUS_ENABLED, True)
+                    else f"{rest_host(updated_data, options_data)} (REST)"
+                )
 
                 options_data: dict[str, Any] = {
+                    CONF_MODBUS_ENABLED: config_entry.options.get(
+                        CONF_MODBUS_ENABLED,
+                        config_entry.data.get(CONF_MODBUS_ENABLED, DEFAULT_MODBUS_ENABLED),
+                    ),
                     CONF_SCAN_INTERVAL: interval,
                     CONF_VARIANT: variant,
                     CONF_MODEL: model,
