@@ -677,11 +677,10 @@ async def _async_service_send_keepalive(call: ServiceCall) -> None:
     """Handle service to send an explicit keep-alive frame."""
 
     runtime = _resolve_runtime(call.hass, call)
-    if runtime.bridge is None or runtime.coordinator is None:
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="modbus_disabled")
+    bridge, coordinator = _require_modbus_runtime(runtime)
     register = get_register("send_keepalive")
     try:
-        await runtime.bridge.async_write_register(register, KEEPALIVE_TRIGGER_VALUE)
+        await bridge.async_write_register(register, KEEPALIVE_TRIGGER_VALUE)
     except WebastoModbusError as err:
         raise _write_failed(err) from err
     async_fire_device_trigger(
