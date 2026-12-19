@@ -844,7 +844,6 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
                         data=new_data,
                         options=new_options,
                         title=title,
-                        unique_id=f"rest-{host.lower()}",
                     )
                     return self.async_create_entry(title="", data=new_options)
 
@@ -908,7 +907,6 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
                     data=new_data,
                     options=new_options,
                     title=title,
-                    unique_id=_build_unique_id(host, unit_id),
                 )
                 return self.async_create_entry(title="", data=new_options)
 
