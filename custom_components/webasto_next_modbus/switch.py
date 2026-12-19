@@ -99,20 +99,26 @@ async def async_setup_entry(
 
     entities: list[SwitchEntity] = []
     if runtime.coordinator is not None and runtime.bridge is not None:
-        entities.extend([
-        WebastoPhaseSwitch(
-            runtime.coordinator,
-            runtime.bridge,
-            host,
-            register,
-            runtime.device_name,
+        entities.extend(
+            [
+                WebastoPhaseSwitch(
+                    runtime.coordinator,
+                    runtime.bridge,
+                    host,
+                    register,
+                    runtime.device_name,
+                )
+                for register in get_switch_registers(runtime.model)
+            ]
         )
-        for register in get_switch_registers(runtime.model)
-        ])
 
     # The Unite has no start/stop-session register (5006): charging is
     # stopped and started through the current limit (5004) instead.
-    if runtime.charging_control and runtime.coordinator is not None and runtime.bridge is not None:
+    if (
+        runtime.charging_control
+        and runtime.coordinator is not None
+        and runtime.bridge is not None
+    ):
         entities.append(
             WebastoChargingEnabledSwitch(
                 runtime.coordinator,
