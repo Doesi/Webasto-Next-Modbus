@@ -559,29 +559,9 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def _async_validate_and_connect(self, data: Mapping[str, Any]) -> None:
-        """Validate user input with a single Modbus test read.
+        """Validate user input with a single Modbus test read."""
 
-        The temporary unit shares the connection of an entry that already
-        talks to this wallbox (its only Modbus TCP slot), and opens and closes
-        its own one otherwise.
-        """
-        host = data[CONF_HOST]
-        port = int(data[CONF_PORT])
-        unit_id = int(data[CONF_UNIT_ID])
-        params = ModbusTcpParams(host=host, port=port)
-
-        try:
-            async with async_get_temporary_unit(self.hass, params, unit_id) as unit:
-                bridge = ModbusBridge(
-                    unit,
-                    host=host,
-                    port=port,
-                    unit_id=unit_id,
-                    registers=get_readable_registers(data.get(CONF_MODEL, DEFAULT_MODEL)),
-                )
-                await bridge.async_test_connection()
-        except (WebastoModbusError, HomeAssistantError) as err:
-            raise CannotConnect from err
+        await _async_validate_modbus_endpoint(self.hass, data)
 
     @staticmethod
     @callback
@@ -897,7 +877,8 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
             port = int(user_input[CONF_PORT])
             unit_id = int(user_input[CONF_UNIT_ID])
             try:
-                await self._async_validate_and_connect(
+                await _async_validate_modbus_endpoint(
+                    self.hass,
                     {
                         CONF_HOST: host,
                         CONF_PORT: port,
@@ -905,7 +886,7 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
                         CONF_MODEL: entry.options.get(
                             CONF_MODEL, entry.data.get(CONF_MODEL, DEFAULT_MODEL)
                         ),
-                    }
+                    },
                 )
             except (CannotConnect, TimeoutError):
                 errors["base"] = "cannot_connect"
@@ -953,6 +934,30 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
         return self.async_show_form(
             step_id="enable_modbus", data_schema=schema, errors=errors
         )
+
+
+async def _async_validate_modbus_endpoint(
+    hass: HomeAssistant, data: Mapping[str, Any]
+) -> None:
+    """Validate a Modbus endpoint with one test read."""
+
+    host = data[CONF_HOST]
+    port = int(data[CONF_PORT])
+    unit_id = int(data[CONF_UNIT_ID])
+    params = ModbusTcpParams(host=host, port=port)
+
+    try:
+        async with async_get_temporary_unit(hass, params, unit_id) as unit:
+            bridge = ModbusBridge(
+                unit,
+                host=host,
+                port=port,
+                unit_id=unit_id,
+                registers=get_readable_registers(data.get(CONF_MODEL, DEFAULT_MODEL)),
+            )
+            await bridge.async_test_connection()
+    except (WebastoModbusError, HomeAssistantError) as err:
+        raise CannotConnect from err
 
 
 async def _async_validate_rest(
