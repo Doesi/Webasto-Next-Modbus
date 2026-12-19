@@ -583,6 +583,8 @@ def _require_session_command_support(runtime: RuntimeData) -> None:
     option turns on.
     """
 
+    if runtime.bridge is None or runtime.coordinator is None:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="modbus_disabled")
     if runtime.model == MODEL_NEXT or runtime.charging_control:
         return
     raise ServiceValidationError(
@@ -608,7 +610,9 @@ async def _async_write(
 
     register = get_register(register_key)
     try:
-        await runtime.bridge.async_write_register(register, value)
+        if runtime.bridge is None:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="modbus_disabled")
+    await runtime.bridge.async_write_register(register, value)
     except WebastoModbusError as err:
         raise _write_failed(err) from err
     async_dispatcher_send(hass, SIGNAL_REGISTER_WRITTEN, runtime.device_slug, register.key, value)
@@ -628,7 +632,8 @@ async def _async_service_set_current(call: ServiceCall) -> None:
     # Above the variant's maximum the value is capped, like the number entity
     # does (an 11 kW unit given 32 A charges at 16 A).
     await _async_write(call.hass, runtime, "set_current_a", min(amps, runtime.max_current))
-    await runtime.coordinator.async_request_refresh()
+    if runtime.coordinator is not None:
+        await runtime.coordinator.async_request_refresh()
 
 
 async def _async_service_set_failsafe(call: ServiceCall) -> None:
