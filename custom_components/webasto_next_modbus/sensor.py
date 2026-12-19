@@ -197,7 +197,7 @@ async def async_setup_entry(
                 host,
                 definition,
                 runtime.device_name,
-                runtime.coordinator.device_model_name,
+                runtime.model_name,
             )
             for definition in REST_SENSORS
         )
@@ -206,7 +206,7 @@ async def async_setup_entry(
 
     # The Unite's settings: each sensor once the wallbox reports its field.
     if rest is not None and runtime.model == MODEL_UNITE:
-        model_name = runtime.coordinator.device_model_name
+        model_name = runtime.model_name
 
         def _factory(definition: RestSensorDefinition) -> Callable[[], Entity]:
             return lambda: WebastoRestSensor(
