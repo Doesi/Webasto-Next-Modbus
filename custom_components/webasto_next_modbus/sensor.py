@@ -179,16 +179,18 @@ async def async_setup_entry(
 
     entities: list[SensorEntity] = []
     if runtime.coordinator is not None and runtime.bridge is not None:
-        entities.extend([
-        WebastoSensor(
-            runtime.coordinator,
-            runtime.bridge,
-            host,
-            definition,
-            runtime.device_name,
+        entities.extend(
+            [
+                WebastoSensor(
+                    runtime.coordinator,
+                    runtime.bridge,
+                    host,
+                    definition,
+                    runtime.device_name,
+                )
+                for definition in get_sensor_registers(runtime.model)
+            ]
         )
-        for definition in get_sensor_registers(runtime.model)
-        ])
 
 
     # The Next and the Unite serve different REST fields.
