@@ -23,13 +23,13 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 from custom_components.webasto_next_modbus import CONFIG_ENTRY_MINOR_VERSION
 from custom_components.webasto_next_modbus import hub as hub_module
 from custom_components.webasto_next_modbus.const import (
-    CONF_MODEL,
     CONF_MODBUS_ENABLED,
+    CONF_MODEL,
+    CONF_NAME,
     CONF_REST_ENABLED,
     CONF_REST_HOST,
     CONF_REST_PASSWORD,
     CONF_REST_USERNAME,
-    CONF_NAME,
     CONF_SCAN_INTERVAL,
     CONF_UNIT_ID,
     CONF_VARIANT,
