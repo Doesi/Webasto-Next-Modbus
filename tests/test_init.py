@@ -787,6 +787,9 @@ async def test_rest_only_setup_never_creates_a_modbus_unit(hass: HomeAssistant) 
     )
     entry.add_to_hass(hass)
     rest_coordinator = MagicMock()
+    rest_coordinator.device_slug = entry.entry_id
+    rest_coordinator.data = None
+    rest_coordinator.last_update_success = False
     rest_coordinator.client.disconnect = AsyncMock()
 
     with (
