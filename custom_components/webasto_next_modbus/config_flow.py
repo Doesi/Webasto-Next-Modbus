@@ -105,7 +105,9 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             host = str(user_input[CONF_REST_HOST]).strip()
-            username = str(user_input.get(CONF_REST_USERNAME, DEFAULT_REST_USERNAME)).strip()
+            username = str(
+                user_input.get(CONF_REST_USERNAME, DEFAULT_REST_USERNAME)
+            ).strip()
             password = str(user_input.get(CONF_REST_PASSWORD, ""))
             model = str(user_input.get(CONF_MODEL, DEFAULT_MODEL))
             if not _is_valid_rest_host(host):
@@ -155,7 +157,9 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_REST_HOST): selector.TextSelector(
                     selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
                 ),
-                vol.Required(CONF_REST_USERNAME, default=DEFAULT_REST_USERNAME): selector.TextSelector(
+                vol.Required(
+                    CONF_REST_USERNAME, default=DEFAULT_REST_USERNAME
+                ): selector.TextSelector(
                     selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
                 ),
                 vol.Required(CONF_REST_PASSWORD): selector.TextSelector(
@@ -163,9 +167,13 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 ),
                 vol.Required(CONF_MODEL, default=DEFAULT_MODEL): vol.In(MODEL_LABELS),
                 vol.Required(CONF_VARIANT, default=DEFAULT_VARIANT): vol.In(VARIANT_LABELS),
-                vol.Required(CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL): selector.NumberSelector(
+                vol.Required(
+                    CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL
+                ): selector.NumberSelector(
                     selector.NumberSelectorConfig(
-                        min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL, step=1,
+                        min=MIN_SCAN_INTERVAL,
+                        max=MAX_SCAN_INTERVAL,
+                        step=1,
                         mode=selector.NumberSelectorMode.SLIDER,
                     )
                 ),
@@ -428,25 +436,29 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     new_data.pop(CONF_HOST, None)
                     new_data.pop(CONF_PORT, None)
                     new_data.pop(CONF_UNIT_ID, None)
-                    new_data.update({
-                        CONF_MODBUS_ENABLED: False,
-                        CONF_REST_ENABLED: True,
-                        CONF_REST_HOST: host,
-                        CONF_REST_USERNAME: username,
-                        CONF_REST_PASSWORD: password,
-                    })
+                    new_data.update(
+                        {
+                            CONF_MODBUS_ENABLED: False,
+                            CONF_REST_ENABLED: True,
+                            CONF_REST_HOST: host,
+                            CONF_REST_USERNAME: username,
+                            CONF_REST_PASSWORD: password,
+                        }
+                    )
                     if name:
                         new_data[CONF_NAME] = name
                     else:
                         new_data.pop(CONF_NAME, None)
                     new_options = dict(entry.options)
-                    new_options.update({
-                        CONF_MODBUS_ENABLED: False,
-                        CONF_REST_ENABLED: True,
-                        CONF_REST_HOST: host,
-                        CONF_REST_USERNAME: username,
-                        CONF_REST_PASSWORD: password,
-                    })
+                    new_options.update(
+                        {
+                            CONF_MODBUS_ENABLED: False,
+                            CONF_REST_ENABLED: True,
+                            CONF_REST_HOST: host,
+                            CONF_REST_USERNAME: username,
+                            CONF_REST_PASSWORD: password,
+                        }
+                    )
                     self.hass.config_entries.async_update_entry(
                         entry,
                         data=new_data,
@@ -456,20 +468,26 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     )
                     return self.async_abort(reason="reconfigure_successful")
 
-        schema = vol.Schema({
-            vol.Required(CONF_REST_HOST, default=current_host): selector.TextSelector(
-                selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
-            ),
-            vol.Required(CONF_REST_USERNAME, default=current_username): selector.TextSelector(
-                selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
-            ),
-            vol.Optional(CONF_REST_PASSWORD): selector.TextSelector(
-                selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
-            ),
-            vol.Optional(CONF_NAME, default=entry.data.get(CONF_NAME, "")): vol.All(
-                str, vol.Length(max=100)
-            ),
-        })
+        schema = vol.Schema(
+            {
+                vol.Required(
+                    CONF_REST_HOST, default=current_host
+                ): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
+                ),
+                vol.Required(
+                    CONF_REST_USERNAME, default=current_username
+                ): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
+                ),
+                vol.Optional(CONF_REST_PASSWORD): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+                ),
+                vol.Optional(CONF_NAME, default=entry.data.get(CONF_NAME, "")): vol.All(
+                    str, vol.Length(max=100)
+                ),
+            }
+        )
         if user_input is not None:
             schema = self.add_suggested_values_to_schema(schema, user_input)
         return self.async_show_form(
