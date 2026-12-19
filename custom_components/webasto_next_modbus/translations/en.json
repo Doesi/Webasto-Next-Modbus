@@ -81,7 +81,7 @@
     "step": {
       "init": {
         "title": "Webasto Next options",
-        "description": "Adjust advanced settings.",
+        "description": "Choose the connection mode first, then adjust the integration settings.",
         "data": {
           "scan_interval": "Update interval (seconds)",
           "model": "Wallbox model",
@@ -91,13 +91,32 @@
           "rest_host": "REST API host (optional)",
           "rest_username": "REST API Username",
           "rest_password": "REST API Password",
-          "charging_control": "Charging control (Unite only)"
+          "charging_control": "Charging control (Unite only)",
+          "modbus_enabled": "Enable Modbus TCP"
         },
         "data_description": {
           "rest_enabled": "Enable optional REST API for LED brightness, firmware info, and diagnostics.",
           "rest_host": "Leave empty to use the Modbus host. Set it when the web interface has a different address, for example when Modbus goes through a gateway. Enter a hostname or IP address only, without https:// or a port.",
           "rest_password": "Password for the wallbox web interface (usually 'admin' user).",
           "charging_control": "Adds the Charging enabled switch and lets start_session/stop_session stop and start charging. While charging is stopped, the integration holds the current limit at 0 A and writes it again after each poll. Keep free charging on so that every plug-in starts a session. Leave this off if other software (for example evcc) controls the current."
+        }
+      },
+      "disable_modbus": {
+        "title": "Disable Modbus TCP",
+        "description": "Switch to REST-only. Modbus host, port and unit ID will be removed from this configuration.",
+        "data": {
+          "rest_host": "REST API host",
+          "rest_username": "REST API username",
+          "rest_password": "REST API password"
+        }
+      },
+      "enable_modbus": {
+        "title": "Enable Modbus TCP",
+        "description": "Enter and validate the Modbus TCP connection details.",
+        "data": {
+          "host": "Host (IP address or hostname)",
+          "port": "Port",
+          "unit_id": "Unit ID"
         }
       }
     },
