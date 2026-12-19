@@ -609,6 +609,31 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
 
         config_entry = self.config_entry
 
+        current_modbus_enabled = bool(
+            config_entry.options.get(
+                CONF_MODBUS_ENABLED,
+                config_entry.data.get(CONF_MODBUS_ENABLED, DEFAULT_MODBUS_ENABLED),
+            )
+        )
+        if user_input is None:
+            return self.async_show_form(
+                step_id="init",
+                data_schema=vol.Schema(
+                    {
+                        vol.Required(
+                            CONF_MODBUS_ENABLED, default=current_modbus_enabled
+                        ): bool
+                    }
+                ),
+            )
+        if set(user_input) == {CONF_MODBUS_ENABLED}:
+            requested_modbus = bool(user_input[CONF_MODBUS_ENABLED])
+            if requested_modbus != current_modbus_enabled:
+                if requested_modbus:
+                    return await self.async_step_enable_modbus()
+                return await self.async_step_disable_modbus()
+            user_input = None
+
         errors: dict[str, str] = {}
         current_interval = config_entry.options.get(
             CONF_SCAN_INTERVAL,
@@ -764,6 +789,170 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
         )
 
         return self.async_show_form(step_id="init", data_schema=data_schema, errors=errors)
+
+    async def async_step_disable_modbus(
+        self, user_input: Mapping[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Switch to REST-only and remove all Modbus connection settings."""
+
+        entry = self.config_entry
+        host = rest_host(entry.data, entry.options)
+        username = entry.options.get(
+            CONF_REST_USERNAME,
+            entry.data.get(CONF_REST_USERNAME, DEFAULT_REST_USERNAME),
+        )
+        password = entry.options.get(
+            CONF_REST_PASSWORD, entry.data.get(CONF_REST_PASSWORD, "")
+        )
+        if user_input is None and entry.options.get(
+            CONF_REST_ENABLED, entry.data.get(CONF_REST_ENABLED, False)
+        ) and password:
+            user_input = {
+                CONF_REST_HOST: host,
+                CONF_REST_USERNAME: username,
+                CONF_REST_PASSWORD: password,
+            }
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = str(user_input[CONF_REST_HOST]).strip()
+            username = str(user_input[CONF_REST_USERNAME]).strip()
+            password = str(user_input.get(CONF_REST_PASSWORD, password))
+            if not _is_valid_rest_host(host):
+                errors[CONF_REST_HOST] = "invalid_rest_host"
+            elif not password:
+                errors["base"] = "rest_password_required"
+            else:
+                try:
+                    await _async_validate_rest(
+                        self.hass,
+                        host,
+                        username,
+                        password,
+                        entry.options.get(CONF_MODEL, entry.data.get(CONF_MODEL, DEFAULT_MODEL)),
+                    )
+                except AuthenticationError:
+                    errors["base"] = "invalid_auth"
+                except RestClientError as err:
+                    _LOGGER.warning("REST validation failed while disabling Modbus: %s", err)
+                    errors["base"] = "rest_cannot_connect"
+                else:
+                    new_data = dict(entry.data)
+                    for key in (CONF_HOST, CONF_PORT, CONF_UNIT_ID):
+                        new_data.pop(key, None)
+                    new_data.update(
+                        {
+                            CONF_MODBUS_ENABLED: False,
+                            CONF_REST_ENABLED: True,
+                            CONF_REST_HOST: host,
+                            CONF_REST_USERNAME: username,
+                        }
+                    )
+                    new_options = dict(entry.options)
+                    new_options.update(
+                        {
+                            CONF_MODBUS_ENABLED: False,
+                            CONF_REST_ENABLED: True,
+                            CONF_REST_HOST: host,
+                            CONF_REST_USERNAME: username,
+                            CONF_REST_PASSWORD: password,
+                        }
+                    )
+                    title = new_data.get(CONF_NAME) or f"{host} (REST)"
+                    self.hass.config_entries.async_update_entry(
+                        entry,
+                        data=new_data,
+                        options=new_options,
+                        title=title,
+                        unique_id=f"rest-{host.lower()}",
+                    )
+                    return self.async_create_entry(title="", data=new_options)
+
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_REST_HOST, default=host): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
+                ),
+                vol.Required(CONF_REST_USERNAME, default=username): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
+                ),
+                vol.Optional(CONF_REST_PASSWORD): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+                ),
+            }
+        )
+        return self.async_show_form(
+            step_id="disable_modbus", data_schema=schema, errors=errors
+        )
+
+    async def async_step_enable_modbus(
+        self, user_input: Mapping[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Enable Modbus after validating the requested TCP endpoint."""
+
+        entry = self.config_entry
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = str(user_input[CONF_HOST]).strip()
+            port = int(user_input[CONF_PORT])
+            unit_id = int(user_input[CONF_UNIT_ID])
+            try:
+                await self._async_validate_and_connect(
+                    {
+                        CONF_HOST: host,
+                        CONF_PORT: port,
+                        CONF_UNIT_ID: unit_id,
+                        CONF_MODEL: entry.options.get(
+                            CONF_MODEL, entry.data.get(CONF_MODEL, DEFAULT_MODEL)
+                        ),
+                    }
+                )
+            except (CannotConnect, TimeoutError):
+                errors["base"] = "cannot_connect"
+            else:
+                new_data = dict(entry.data)
+                new_data.update(
+                    {
+                        CONF_HOST: host,
+                        CONF_PORT: port,
+                        CONF_UNIT_ID: unit_id,
+                        CONF_MODBUS_ENABLED: True,
+                    }
+                )
+                new_options = dict(entry.options)
+                new_options[CONF_MODBUS_ENABLED] = True
+                title = new_data.get(CONF_NAME) or f"{host} (unit {unit_id})"
+                self.hass.config_entries.async_update_entry(
+                    entry,
+                    data=new_data,
+                    options=new_options,
+                    title=title,
+                    unique_id=_build_unique_id(host, unit_id),
+                )
+                return self.async_create_entry(title="", data=new_options)
+
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_HOST, default=entry.data.get(CONF_HOST, "")): vol.All(
+                    str, vol.Length(min=1)
+                ),
+                vol.Required(
+                    CONF_PORT, default=entry.data.get(CONF_PORT, DEFAULT_PORT)
+                ): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
+                vol.Required(
+                    CONF_UNIT_ID, default=entry.data.get(CONF_UNIT_ID, DEFAULT_UNIT_ID)
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=1, max=255, step=1, mode=selector.NumberSelectorMode.BOX
+                    )
+                ),
+            }
+        )
+        if user_input is not None:
+            schema = self.add_suggested_values_to_schema(schema, user_input)
+        return self.async_show_form(
+            step_id="enable_modbus", data_schema=schema, errors=errors
+        )
 
 
 async def _async_validate_rest(
