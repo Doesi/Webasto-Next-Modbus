@@ -493,6 +493,9 @@
     },
     "set_unite_setting_failed": {
       "message": "Failed to change the wallbox setting: {error}"
+    },
+    "modbus_disabled": {
+      "message": "Modbus is disabled for this wallbox."
     }
   },
   "device_automation": {
