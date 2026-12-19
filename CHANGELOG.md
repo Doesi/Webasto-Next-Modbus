@@ -4,7 +4,11 @@
 
 ### Added
 
-- **REST-only mode.** New installations can use the wallbox REST API without configuring Modbus host, port or unit ID. In this mode the integration does not create a Modbus connection or coordinator and does not poll registers, write Modbus values or start the Life Bit loop. Existing installations keep Modbus enabled by default.
+- **REST-only mode.** New installations can use the wallbox REST API without
+  configuring Modbus host, port or unit ID. In this mode the integration does
+  not create a Modbus connection or coordinator and does not poll registers,
+  write Modbus values or start the Life Bit loop. Existing installations keep
+  Modbus enabled by default.
 
 
 ### Added
