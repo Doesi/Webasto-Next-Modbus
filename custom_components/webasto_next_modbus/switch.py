@@ -112,7 +112,7 @@ async def async_setup_entry(
 
     # The Unite has no start/stop-session register (5006): charging is
     # stopped and started through the current limit (5004) instead.
-    if runtime.charging_control:
+    if runtime.charging_control and runtime.coordinator is not None and runtime.bridge is not None:
         entities.append(
             WebastoChargingEnabledSwitch(
                 runtime.coordinator,
