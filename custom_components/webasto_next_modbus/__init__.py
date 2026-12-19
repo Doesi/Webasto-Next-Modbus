@@ -357,6 +357,12 @@ def _async_migrate_identity(hass: HomeAssistant, entry: ConfigEntry) -> None:
     are and can be deleted from the device page.
     """
 
+    # Entries created in REST-only mode have no Modbus endpoint. They
+    # already use the entry ID as their device slug, so there is no legacy
+    # host-based identity to migrate.
+    if CONF_HOST not in entry.data or CONF_UNIT_ID not in entry.data:
+        return
+
     old_slug = legacy_device_slug(entry.data[CONF_HOST], entry.data[CONF_UNIT_ID])
     new_slug = entry.entry_id
     # Free charging tag ID entities from before 1.1.7 used yet another scheme.
