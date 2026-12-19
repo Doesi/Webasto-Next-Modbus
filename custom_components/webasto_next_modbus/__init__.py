@@ -578,6 +578,18 @@ def _resolve_runtime(hass: HomeAssistant, call: ServiceCall) -> RuntimeData:
     raise ServiceValidationError(translation_domain=DOMAIN, translation_key="multiple_wallboxes")
 
 
+def _require_modbus_runtime(
+    runtime: RuntimeData,
+) -> tuple[ModbusBridge, WebastoDataCoordinator]:
+    """Return the Modbus runtime or raise a translated service error."""
+
+    if runtime.bridge is None or runtime.coordinator is None:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="modbus_disabled"
+        )
+    return runtime.bridge, runtime.coordinator
+
+
 def _require_session_command_support(runtime: RuntimeData) -> None:
     """Raise if the wallbox can't start and stop sessions with this setup.
 
@@ -586,10 +598,7 @@ def _require_session_command_support(runtime: RuntimeData) -> None:
     option turns on.
     """
 
-    if runtime.bridge is None or runtime.coordinator is None:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN, translation_key="modbus_disabled"
-        )
+    _require_modbus_runtime(runtime)
     if runtime.model == MODEL_NEXT or runtime.charging_control:
         return
     raise ServiceValidationError(
@@ -614,12 +623,9 @@ async def _async_write(
     """Write a register and tell the matching entity about the new value."""
 
     register = get_register(register_key)
-    if runtime.bridge is None:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN, translation_key="modbus_disabled"
-        )
+    bridge, _ = _require_modbus_runtime(runtime)
     try:
-        await runtime.bridge.async_write_register(register, value)
+        await bridge.async_write_register(register, value)
     except WebastoModbusError as err:
         raise _write_failed(err) from err
     async_dispatcher_send(hass, SIGNAL_REGISTER_WRITTEN, runtime.device_slug, register.key, value)
@@ -629,6 +635,7 @@ async def _async_service_set_current(call: ServiceCall) -> None:
     """Handle service to set the dynamic charging current."""
 
     runtime = _resolve_runtime(call.hass, call)
+    _, coordinator = _require_modbus_runtime(runtime)
     amps = int(call.data["amps"])
     if 0 < amps < MIN_CHARGING_CURRENT:
         raise ServiceValidationError(
@@ -639,19 +646,15 @@ async def _async_service_set_current(call: ServiceCall) -> None:
     # Above the variant's maximum the value is capped, like the number entity
     # does (an 11 kW unit given 32 A charges at 16 A).
     await _async_write(call.hass, runtime, "set_current_a", min(amps, runtime.max_current))
-    if runtime.coordinator is not None:
-        await runtime.coordinator.async_request_refresh()
+    await coordinator.async_request_refresh()
 
 
 async def _async_service_set_failsafe(call: ServiceCall) -> None:
     """Handle service to configure fail-safe parameters."""
 
     runtime = _resolve_runtime(call.hass, call)
+    _, coordinator = _require_modbus_runtime(runtime)
     amps = min(int(call.data["amps"]), runtime.max_current)
-    if runtime.coordinator is None:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN, translation_key="modbus_disabled"
-        )
     await _async_write(call.hass, runtime, "failsafe_current_a", amps)
     if "timeout_s" in call.data:
         try:
@@ -667,7 +670,7 @@ async def _async_service_set_failsafe(call: ServiceCall) -> None:
                 translation_key="failsafe_timeout_write_failed",
                 translation_placeholders={"amps": str(amps), "error": str(cause)},
             ) from cause
-    await runtime.coordinator.async_request_refresh()
+    await coordinator.async_request_refresh()
 
 
 async def _async_service_send_keepalive(call: ServiceCall) -> None:
@@ -687,19 +690,19 @@ async def _async_service_send_keepalive(call: ServiceCall) -> None:
         TRIGGER_KEEPALIVE_SENT,
         {"source": "service"},
     )
-    await runtime.coordinator.async_request_refresh()
+    await coordinator.async_request_refresh()
 
 
 async def _async_send_session_command(call: ServiceCall, value: int) -> None:
     runtime = _resolve_runtime(call.hass, call)
+    bridge, coordinator = _require_modbus_runtime(runtime)
     _require_session_command_support(runtime)
-    assert runtime.bridge is not None and runtime.coordinator is not None
     try:
         if runtime.model != MODEL_UNITE:
-            await runtime.bridge.async_send_session_command(value)
+            await bridge.async_send_session_command(value)
         elif value == SESSION_COMMAND_START_VALUE:
             # A no-op when nothing is held, so a limit set elsewhere stays.
-            current = await runtime.bridge.async_resume_charging(runtime.max_current)
+            current = await bridge.async_resume_charging(runtime.max_current)
             if current is not None:
                 # Show the written limit on the current-limit number entity.
                 async_dispatcher_send(
@@ -712,16 +715,16 @@ async def _async_send_session_command(call: ServiceCall, value: int) -> None:
         else:
             # Like a session on the Next: the hold ends when the car is
             # unplugged. The Charging enabled switch follows the bridge.
-            session = session_snapshot(runtime.coordinator.data)
+            session = session_snapshot(coordinator.data)
             if session.vehicle_connected is False:
                 # As on the Next, stop without a car does nothing; a hold
                 # would only stop the next car.
                 _LOGGER.debug("stop_session: no vehicle connected, nothing to stop")
                 return
-            await runtime.bridge.async_pause_charging(until_unplug=True, session=session)
+            await bridge.async_pause_charging(until_unplug=True, session=session)
     except WebastoModbusError as err:
         raise _write_failed(err) from err
-    await runtime.coordinator.async_request_refresh()
+    await coordinator.async_request_refresh()
 
 
 async def _async_service_start_session(call: ServiceCall) -> None:
