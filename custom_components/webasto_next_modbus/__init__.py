@@ -609,10 +609,10 @@ async def _async_write(
     """Write a register and tell the matching entity about the new value."""
 
     register = get_register(register_key)
-    try:
-        if runtime.bridge is None:
+    if runtime.bridge is None:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="modbus_disabled")
-    await runtime.bridge.async_write_register(register, value)
+    try:
+        await runtime.bridge.async_write_register(register, value)
     except WebastoModbusError as err:
         raise _write_failed(err) from err
     async_dispatcher_send(hass, SIGNAL_REGISTER_WRITTEN, runtime.device_slug, register.key, value)
@@ -641,6 +641,8 @@ async def _async_service_set_failsafe(call: ServiceCall) -> None:
 
     runtime = _resolve_runtime(call.hass, call)
     amps = min(int(call.data["amps"]), runtime.max_current)
+    if runtime.coordinator is None:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="modbus_disabled")
     await _async_write(call.hass, runtime, "failsafe_current_a", amps)
     if "timeout_s" in call.data:
         try:
@@ -663,6 +665,8 @@ async def _async_service_send_keepalive(call: ServiceCall) -> None:
     """Handle service to send an explicit keep-alive frame."""
 
     runtime = _resolve_runtime(call.hass, call)
+    if runtime.bridge is None or runtime.coordinator is None:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="modbus_disabled")
     register = get_register("send_keepalive")
     try:
         await runtime.bridge.async_write_register(register, KEEPALIVE_TRIGGER_VALUE)
@@ -680,6 +684,7 @@ async def _async_service_send_keepalive(call: ServiceCall) -> None:
 async def _async_send_session_command(call: ServiceCall, value: int) -> None:
     runtime = _resolve_runtime(call.hass, call)
     _require_session_command_support(runtime)
+    assert runtime.bridge is not None and runtime.coordinator is not None
     try:
         if runtime.model != MODEL_UNITE:
             await runtime.bridge.async_send_session_command(value)
