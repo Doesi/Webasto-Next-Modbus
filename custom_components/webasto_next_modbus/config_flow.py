@@ -21,6 +21,8 @@ from modbus_connection import ModbusTcpParams
 from .const import (
     CONF_CHARGING_CONTROL,
     CONF_MODEL,
+    CONF_MODBUS_ENABLED,
+    DEFAULT_MODBUS_ENABLED,
     CONF_NAME,
     CONF_REST_ENABLED,
     CONF_REST_HOST,
@@ -74,6 +76,104 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: Mapping[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
+        """Choose whether this wallbox is accessed through Modbus or REST only."""
+
+        if user_input is not None:
+            if bool(user_input[CONF_MODBUS_ENABLED]):
+                return await self.async_step_modbus()
+            return await self.async_step_rest()
+
+        return self.async_show_form(
+            step_id="user",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_MODBUS_ENABLED, default=DEFAULT_MODBUS_ENABLED
+                    ): bool
+                }
+            ),
+        )
+
+    async def async_step_rest(
+        self, user_input: Mapping[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Configure a wallbox without creating or probing a Modbus connection."""
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = str(user_input[CONF_REST_HOST]).strip()
+            username = str(user_input.get(CONF_REST_USERNAME, DEFAULT_REST_USERNAME)).strip()
+            password = str(user_input.get(CONF_REST_PASSWORD, ""))
+            model = str(user_input.get(CONF_MODEL, DEFAULT_MODEL))
+            if not _is_valid_rest_host(host):
+                errors[CONF_REST_HOST] = "invalid_rest_host"
+            else:
+                try:
+                    await _async_validate_rest(self.hass, host, username, password, model)
+                except AuthenticationError:
+                    errors["base"] = "invalid_auth"
+                except RestClientError as err:
+                    _LOGGER.warning("REST API validation failed: %s", err)
+                    errors["base"] = "rest_cannot_connect"
+                else:
+                    unique_id = f"rest-{host.lower()}"
+                    await self.async_set_unique_id(unique_id)
+                    self._abort_if_unique_id_configured(reload_on_update=False)
+                    name = str(user_input.get(CONF_NAME, "")).strip()
+                    data = {
+                        CONF_MODBUS_ENABLED: False,
+                        CONF_REST_ENABLED: True,
+                        CONF_REST_HOST: host,
+                        CONF_REST_USERNAME: username,
+                        CONF_REST_PASSWORD: password,
+                        CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
+                        CONF_MODEL: model,
+                        CONF_VARIANT: user_input.get(CONF_VARIANT, DEFAULT_VARIANT),
+                    }
+                    if name:
+                        data[CONF_NAME] = name
+                    return self.async_create_entry(
+                        title=name or f"{host} (REST)",
+                        data=data,
+                        options={
+                            CONF_MODBUS_ENABLED: False,
+                            CONF_REST_ENABLED: True,
+                            CONF_REST_HOST: host,
+                            CONF_REST_USERNAME: username,
+                            CONF_REST_PASSWORD: password,
+                            CONF_SCAN_INTERVAL: data[CONF_SCAN_INTERVAL],
+                            CONF_MODEL: model,
+                            CONF_VARIANT: data[CONF_VARIANT],
+                        },
+                    )
+
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_REST_HOST): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
+                ),
+                vol.Required(CONF_REST_USERNAME, default=DEFAULT_REST_USERNAME): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
+                ),
+                vol.Required(CONF_REST_PASSWORD): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+                ),
+                vol.Required(CONF_MODEL, default=DEFAULT_MODEL): vol.In(MODEL_LABELS),
+                vol.Required(CONF_VARIANT, default=DEFAULT_VARIANT): vol.In(VARIANT_LABELS),
+                vol.Required(CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL, step=1,
+                        mode=selector.NumberSelectorMode.SLIDER,
+                    )
+                ),
+                vol.Optional(CONF_NAME, default=""): vol.All(str, vol.Length(max=100)),
+            }
+        )
+        return self.async_show_form(step_id="rest", data_schema=schema, errors=errors)
+
+    async def async_step_modbus(
+        self, user_input: Mapping[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
         """Handle the initial configuration step."""
 
         errors: dict[str, str] = {}
@@ -101,6 +201,7 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 name = normalized_input.get(CONF_NAME, "")
 
                 data = {
+                    CONF_MODBUS_ENABLED: True,
                     CONF_HOST: normalized_input[CONF_HOST],
                     CONF_PORT: normalized_input[CONF_PORT],
                     CONF_UNIT_ID: normalized_input[CONF_UNIT_ID],
@@ -119,6 +220,7 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     title=title,
                     data=data,
                     options={
+                        CONF_MODBUS_ENABLED: True,
                         CONF_SCAN_INTERVAL: normalized_input[CONF_SCAN_INTERVAL],
                         CONF_VARIANT: normalized_input[CONF_VARIANT],
                         CONF_MODEL: normalized_input[CONF_MODEL],
