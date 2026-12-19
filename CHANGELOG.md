@@ -8,7 +8,10 @@
   configuring Modbus host, port or unit ID. In this mode the integration does
   not create a Modbus connection or coordinator and does not poll registers,
   write Modbus values or start the Life Bit loop. Existing installations keep
-  Modbus enabled by default.
+  Modbus enabled by default. The options flow can also switch an existing
+  entry between Modbus and REST-only; switching to REST-only removes the
+  Modbus host, port and unit ID from the stored configuration, and switching
+  back validates the Modbus endpoint before enabling it.
 
 
 ### Added
