@@ -177,16 +177,20 @@ async def async_setup_entry(
     # Only used for the device page link to the web interface.
     host = rest_host(entry.data, entry.options)
 
-    entities: list[SensorEntity] = [
-        WebastoSensor(
-            runtime.coordinator,
-            runtime.bridge,
-            host,
-            definition,
-            runtime.device_name,
+    entities: list[SensorEntity] = []
+    if runtime.coordinator is not None and runtime.bridge is not None:
+        entities.extend(
+            [
+                WebastoSensor(
+                    runtime.coordinator,
+                    runtime.bridge,
+                    host,
+                    definition,
+                    runtime.device_name,
+                )
+                for definition in get_sensor_registers(runtime.model)
+            ]
         )
-        for definition in get_sensor_registers(runtime.model)
-    ]
 
     # The Next and the Unite serve different REST fields.
     rest = runtime.rest_coordinator
@@ -197,7 +201,7 @@ async def async_setup_entry(
                 host,
                 definition,
                 runtime.device_name,
-                runtime.coordinator.device_model_name,
+                runtime.model_name,
             )
             for definition in REST_SENSORS
         )
@@ -206,7 +210,7 @@ async def async_setup_entry(
 
     # The Unite's settings: each sensor once the wallbox reports its field.
     if rest is not None and runtime.model == MODEL_UNITE:
-        model_name = runtime.coordinator.device_model_name
+        model_name = runtime.model_name
 
         def _factory(definition: RestSensorDefinition) -> Callable[[], Entity]:
             return lambda: WebastoRestSensor(

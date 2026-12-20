@@ -97,20 +97,28 @@ async def async_setup_entry(
     # Only used for the device page link to the web interface.
     host = rest_host(entry.data, entry.options)
 
-    entities: list[SwitchEntity] = [
-        WebastoPhaseSwitch(
-            runtime.coordinator,
-            runtime.bridge,
-            host,
-            register,
-            runtime.device_name,
+    entities: list[SwitchEntity] = []
+    if runtime.coordinator is not None and runtime.bridge is not None:
+        entities.extend(
+            [
+                WebastoPhaseSwitch(
+                    runtime.coordinator,
+                    runtime.bridge,
+                    host,
+                    register,
+                    runtime.device_name,
+                )
+                for register in get_switch_registers(runtime.model)
+            ]
         )
-        for register in get_switch_registers(runtime.model)
-    ]
 
     # The Unite has no start/stop-session register (5006): charging is
     # stopped and started through the current limit (5004) instead.
-    if runtime.charging_control:
+    if (
+        runtime.charging_control
+        and runtime.coordinator is not None
+        and runtime.bridge is not None
+    ):
         entities.append(
             WebastoChargingEnabledSwitch(
                 runtime.coordinator,
@@ -129,7 +137,7 @@ async def async_setup_entry(
                 rest,
                 host,
                 runtime.device_name,
-                runtime.coordinator.device_model_name,
+                runtime.model_name,
             )
         )
 
@@ -152,7 +160,7 @@ async def async_setup_entry(
                         rest,
                         host,
                         runtime.device_name,
-                        runtime.coordinator.device_model_name,
+                        runtime.model_name,
                     )
                 ]
             )
@@ -161,7 +169,7 @@ async def async_setup_entry(
         _add_cable_locking_when_reported()
 
         # The other Unite settings: each switch once the wallbox reports its field.
-        model_name = runtime.coordinator.device_model_name
+        model_name = runtime.model_name
 
         def _factory(definition: UniteSettingSwitchDefinition) -> Callable[[], Entity]:
             return lambda: WebastoUniteSettingSwitch(

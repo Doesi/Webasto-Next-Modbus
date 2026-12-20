@@ -155,9 +155,10 @@ def build_rest_client(hass: HomeAssistant, entry: ConfigEntry, model: str) -> Re
     """Return a REST client for the entry, or ``None`` if REST isn't configured."""
 
     options = entry.options
-    if not options.get(CONF_REST_ENABLED, False):
+    data = entry.data
+    if not options.get(CONF_REST_ENABLED, data.get(CONF_REST_ENABLED, False)):
         return None
-    password = options.get(CONF_REST_PASSWORD)
+    password = options.get(CONF_REST_PASSWORD, data.get(CONF_REST_PASSWORD))
     if not password:
         _LOGGER.warning("REST API enabled but no password configured")
         return None
@@ -166,7 +167,7 @@ def build_rest_client(hass: HomeAssistant, entry: ConfigEntry, model: str) -> Re
     session = async_get_clientsession(hass, verify_ssl=False)
     return RestClient(
         rest_host(entry.data, options),
-        options.get(CONF_REST_USERNAME, DEFAULT_REST_USERNAME),
+        options.get(CONF_REST_USERNAME, data.get(CONF_REST_USERNAME, DEFAULT_REST_USERNAME)),
         password,
         session,
         model=model,

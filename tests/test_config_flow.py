@@ -19,8 +19,10 @@ from custom_components.webasto_next_modbus.config_flow import (
 )
 from custom_components.webasto_next_modbus.const import (
     CONF_CHARGING_CONTROL,
+    CONF_MODBUS_ENABLED,
     CONF_MODEL,
     CONF_REST_ENABLED,
+    CONF_REST_HOST,
     CONF_REST_PASSWORD,
     CONF_REST_USERNAME,
     CONF_SCAN_INTERVAL,
@@ -37,6 +39,39 @@ from custom_components.webasto_next_modbus.const import (
 from custom_components.webasto_next_modbus.rest_client import AuthenticationError
 
 pytestmark = pytest.mark.asyncio
+
+
+async def test_rest_only_step_creates_entry_without_modbus_fields() -> None:
+    """REST-only configuration never asks for or stores Modbus connection details."""
+
+    flow = WebastoConfigFlow()
+    flow.hass = MagicMock()
+    user_input = {
+        CONF_REST_HOST: "192.0.2.80",
+        CONF_REST_USERNAME: "admin",
+        CONF_REST_PASSWORD: "secret",
+        CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
+        CONF_MODEL: DEFAULT_MODEL,
+        CONF_VARIANT: VARIANT_22_KW,
+    }
+    with (
+        patch(
+            "custom_components.webasto_next_modbus.config_flow._async_validate_rest",
+            AsyncMock(),
+        ) as validate,
+        patch.object(WebastoConfigFlow, "async_set_unique_id", AsyncMock()),
+        patch.object(WebastoConfigFlow, "_abort_if_unique_id_configured"),
+    ):
+        result = await flow.async_step_rest(user_input)
+
+    validate.assert_awaited_once()
+    assert result.get("type") == FlowResultType.CREATE_ENTRY
+    data = result["data"]
+    assert data[CONF_MODBUS_ENABLED] is False
+    assert data[CONF_REST_ENABLED] is True
+    assert CONF_HOST not in data
+    assert CONF_PORT not in data
+    assert CONF_UNIT_ID not in data
 
 
 async def test_user_step_success() -> None:
@@ -311,6 +346,41 @@ async def test_reconfigure_aborts_on_identity_collision() -> None:
 
     assert result.get("type") == FlowResultType.ABORT
     assert result.get("reason") == "already_configured"
+
+
+async def test_options_flow_reenables_modbus_with_endpoint_validation() -> None:
+    """Switching back to Modbus validates the endpoint without relying on config-flow methods."""
+
+    entry = MockConfigEntry(
+        domain="webasto_next_modbus",
+        data={
+            CONF_MODBUS_ENABLED: False,
+            CONF_REST_ENABLED: True,
+            CONF_REST_HOST: "192.0.2.80",
+            CONF_MODEL: DEFAULT_MODEL,
+        },
+        options={CONF_MODBUS_ENABLED: False, CONF_REST_ENABLED: True},
+        unique_id="rest-192.0.2.80",
+    )
+    flow = WebastoOptionsFlow()
+    flow.hass = MagicMock()
+    with (
+        patch.object(
+            WebastoOptionsFlow, "config_entry", new_callable=PropertyMock, return_value=entry
+        ),
+        patch(
+            "custom_components.webasto_next_modbus.config_flow._async_validate_modbus_endpoint",
+            AsyncMock(),
+        ) as validate,
+    ):
+        result = await flow.async_step_enable_modbus(
+            {CONF_HOST: "192.0.2.80", CONF_PORT: DEFAULT_PORT, CONF_UNIT_ID: DEFAULT_UNIT_ID}
+        )
+
+    validate.assert_awaited_once()
+    assert result.get("type") == FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_MODBUS_ENABLED] is True
+    assert result["data"][CONF_HOST] == "192.0.2.80"
 
 
 async def test_options_flow_updates_interval() -> None:

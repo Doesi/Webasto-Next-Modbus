@@ -3,16 +3,10 @@
   "config": {
     "step": {
       "user": {
-        "title": "Webasto Next verbinden",
-        "description": "Verbindungsdetails der Wallbox eingeben.",
+        "title": "Verbindungstyp",
+        "description": "Wählen Sie Modbus TCP oder ausschließlich die REST-API.",
         "data": {
-          "host": "Host (IP-Adresse oder Hostname)",
-          "port": "Port",
-          "unit_id": "Unit-ID",
-          "scan_interval": "Aktualisierungsintervall (Sekunden)",
-          "model": "Wallbox-Modell",
-          "variant": "Variante",
-          "name": "Name (optional)"
+          "modbus_enabled": "Modbus TCP aktivieren"
         }
       },
       "reconfigure": {
@@ -32,13 +26,50 @@
           "rest_username": "REST-API-Benutzername",
           "rest_password": "REST-API-Passwort"
         }
+      },
+      "modbus": {
+        "title": "Über Modbus verbinden",
+        "description": "Geben Sie die Modbus-TCP-Verbindungsdaten ein.",
+        "data": {
+          "host": "Host (IP-Adresse oder Hostname)",
+          "port": "Port",
+          "unit_id": "Unit-ID",
+          "scan_interval": "Aktualisierungsintervall (Sekunden)",
+          "model": "Wallbox-Modell",
+          "variant": "Variante",
+          "name": "Name (optional)"
+        }
+      },
+      "rest": {
+        "title": "Nur über REST-API verbinden",
+        "description": "Es wird keine Modbus-Verbindung, Abfrage, Schreiboperation oder Keepalive gestartet.",
+        "data": {
+          "rest_host": "REST-API-Host (IP-Adresse oder Hostname)",
+          "rest_username": "REST-API-Benutzername",
+          "rest_password": "REST-API-Passwort",
+          "model": "Wallbox-Modell",
+          "variant": "Variante",
+          "scan_interval": "Aktualisierungsintervall (Sekunden)",
+          "name": "Name (optional)"
+        }
+      },
+      "reconfigure_rest": {
+        "title": "REST-API neu konfigurieren",
+        "description": "REST-API-Verbindung aktualisieren. Modbus bleibt deaktiviert.",
+        "data": {
+          "rest_host": "REST-API-Host (IP-Adresse oder Hostname)",
+          "rest_username": "REST-API-Benutzername",
+          "rest_password": "REST-API-Passwort (leer lassen, um das aktuelle zu behalten)",
+          "name": "Name (optional)"
+        }
       }
     },
     "error": {
       "cannot_connect": "Verbindung fehlgeschlagen. Host, Port oder Modbus-Konfiguration prüfen.",
       "invalid_auth": "Die Wallbox hat diese REST-API-Zugangsdaten abgelehnt.",
       "rest_cannot_connect": "REST-API nicht erreichbar. Netzwerk prüfen und erneut versuchen.",
-      "unknown": "Unerwarteter Fehler"
+      "unknown": "Unerwarteter Fehler",
+      "rest_required_for_rest_only": "Die REST-API muss aktiviert bleiben, wenn Modbus deaktiviert ist."
     },
     "abort": {
       "already_configured": "Diese Wallbox ist bereits eingerichtet.",
@@ -363,7 +394,7 @@
     "step": {
       "init": {
         "title": "Webasto Next Optionen",
-        "description": "Erweiterte Einstellungen anpassen.",
+        "description": "Wähle zuerst den Verbindungsmodus und passe anschließend die Integrationseinstellungen an.",
         "data": {
           "scan_interval": "Aktualisierungsintervall (Sekunden)",
           "model": "Wallbox-Modell",
@@ -373,13 +404,32 @@
           "rest_host": "REST-API-Host (optional)",
           "rest_username": "REST API Benutzername",
           "rest_password": "REST API Passwort",
-          "charging_control": "Ladesteuerung (nur Unite)"
+          "charging_control": "Ladesteuerung (nur Unite)",
+          "modbus_enabled": "Modbus TCP aktivieren"
         },
         "data_description": {
           "rest_enabled": "Optionale REST API für LED-Helligkeit, Firmware-Info und Diagnose aktivieren.",
           "rest_host": "Leer lassen, um den Modbus-Host zu verwenden. Nur setzen, wenn die Weboberfläche eine andere Adresse hat, zum Beispiel wenn Modbus über ein Gateway läuft. Nur Hostname oder IP-Adresse eingeben, ohne https:// und ohne Port.",
           "rest_password": "Passwort für die Wallbox-Weboberfläche (Benutzer 'admin').",
           "charging_control": "Fügt den Schalter Laden aktiviert hinzu und lässt start_session/stop_session das Laden stoppen und starten. Solange das Laden gestoppt ist, hält die Integration das Stromlimit auf 0 A und schreibt es nach jeder Abfrage erneut. Lass kostenloses Laden eingeschaltet, damit jedes Einstecken eine Sitzung startet. Lass diese Option aus, wenn andere Software (zum Beispiel evcc) den Strom steuert."
+        }
+      },
+      "disable_modbus": {
+        "title": "Modbus TCP deaktivieren",
+        "description": "Auf REST-only umstellen. Modbus-Host, Port und Unit-ID werden aus dieser Konfiguration entfernt.",
+        "data": {
+          "rest_host": "REST-API-Host",
+          "rest_username": "REST-API-Benutzername",
+          "rest_password": "REST-API-Passwort"
+        }
+      },
+      "enable_modbus": {
+        "title": "Modbus TCP aktivieren",
+        "description": "Gib die Modbus-TCP-Verbindungsdaten ein und lasse sie überprüfen.",
+        "data": {
+          "host": "Host (IP-Adresse oder Hostname)",
+          "port": "Port",
+          "unit_id": "Unit-ID"
         }
       }
     },
@@ -389,7 +439,8 @@
       "rest_cannot_connect": "Verbindung zur REST API fehlgeschlagen. Zugangsdaten und Netzwerk prüfen.",
       "invalid_rest_host": "Nur Hostname oder IP-Adresse eingeben, ohne https://, Port oder Pfad.",
       "rest_connection_failed": "Verbindung zur REST API fehlgeschlagen. Zugangsdaten und Netzwerk prüfen.",
-      "invalid_auth": "Benutzername oder Passwort wurden von der Wallbox abgelehnt."
+      "invalid_auth": "Benutzername oder Passwort wurden von der Wallbox abgelehnt.",
+      "rest_required_for_rest_only": "Aktivieren Sie die REST-API oder Modbus TCP."
     }
   },
   "exceptions": {
@@ -461,6 +512,9 @@
     },
     "set_unite_setting_failed": {
       "message": "Wallbox-Einstellung konnte nicht geändert werden: {error}"
+    },
+    "modbus_disabled": {
+      "message": "Modbus ist für diese Wallbox deaktiviert."
     }
   },
   "device_automation": {

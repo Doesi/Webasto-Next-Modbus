@@ -58,15 +58,19 @@ async def async_setup_entry(
     runtime = entry.runtime_data
     # Only used for the device page link to the web interface.
     host = rest_host(entry.data, entry.options)
-    entities: list[BinarySensorEntity] = [
-        WebastoConnectivitySensor(runtime.coordinator, host, runtime.device_name),
-        WebastoChargingSensor(runtime.coordinator, host, runtime.device_name),
-    ]
+    entities: list[BinarySensorEntity] = []
+    if runtime.coordinator is not None:
+        entities.extend(
+            [
+                    WebastoConnectivitySensor(runtime.coordinator, host, runtime.device_name),
+                    WebastoChargingSensor(runtime.coordinator, host, runtime.device_name),
+            ]
+        )
     async_add_entities(entities)
 
     # The Unite's settings: each binary sensor once the wallbox reports its field.
     if (rest := runtime.rest_coordinator) is not None and runtime.model == MODEL_UNITE:
-        model_name = runtime.coordinator.device_model_name
+        model_name = runtime.model_name
 
         def _factory(definition: RestBinarySensorDefinition) -> Callable[[], Entity]:
             return lambda: WebastoRestBinarySensor(

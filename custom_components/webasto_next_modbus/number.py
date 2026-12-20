@@ -61,23 +61,27 @@ async def async_setup_entry(
     host = rest_host(entry.data, entry.options)
 
     max_current = runtime.max_current
-    entities: list[NumberEntity] = [
-        WebastoNumber(
-            runtime.coordinator,
-            runtime.bridge,
-            host,
-            register,
-            runtime.device_name,
-            max_current,
+    entities: list[NumberEntity] = []
+    if runtime.coordinator is not None and runtime.bridge is not None:
+        entities.extend(
+            [
+                WebastoNumber(
+                    runtime.coordinator,
+                    runtime.bridge,
+                    host,
+                    register,
+                    runtime.device_name,
+                    max_current,
+                )
+                for register in get_number_registers(runtime.model)
+            ]
         )
-        for register in get_number_registers(runtime.model)
-    ]
 
     # REST-backed number entities are model-specific: the Next exposes a 0-100
     # LED brightness; the Unite has no such field but exposes a randomised
     # start-delay (its LED control is an enum, handled by the select platform).
     if (rest := runtime.rest_coordinator) is not None:
-        model_name = runtime.coordinator.device_model_name
+        model_name = runtime.model_name
         if runtime.model == MODEL_NEXT:
             entities.append(WebastoLedBrightness(rest, host, runtime.device_name, model_name))
         elif runtime.model == MODEL_UNITE:

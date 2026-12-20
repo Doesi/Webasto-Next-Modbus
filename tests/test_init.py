@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncGenerator
 from datetime import timedelta
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
@@ -23,8 +23,13 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 from custom_components.webasto_next_modbus import CONFIG_ENTRY_MINOR_VERSION
 from custom_components.webasto_next_modbus import hub as hub_module
 from custom_components.webasto_next_modbus.const import (
+    CONF_MODBUS_ENABLED,
     CONF_MODEL,
     CONF_NAME,
+    CONF_REST_ENABLED,
+    CONF_REST_HOST,
+    CONF_REST_PASSWORD,
+    CONF_REST_USERNAME,
     CONF_SCAN_INTERVAL,
     CONF_UNIT_ID,
     CONF_VARIANT,
@@ -753,3 +758,61 @@ async def test_next_does_not_poll_the_current_limit() -> None:
     assert "applied_current_limit_a" in unite_keys
     # The number stays write-only on both models.
     assert "set_current_a" not in next_keys | unite_keys
+
+
+async def test_rest_only_setup_never_creates_a_modbus_unit(hass: HomeAssistant) -> None:
+    """REST-only setup must not ask Home Assistant for a Modbus connection."""
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="REST-only wallbox",
+        unique_id="rest-192.0.2.80",
+        data={
+            CONF_MODBUS_ENABLED: False,
+            CONF_REST_ENABLED: True,
+            CONF_REST_HOST: "192.0.2.80",
+            CONF_REST_USERNAME: "admin",
+            CONF_MODEL: MODEL_NEXT,
+            CONF_VARIANT: VARIANT_22_KW,
+            CONF_SCAN_INTERVAL: 10,
+        },
+        options={
+            CONF_MODBUS_ENABLED: False,
+            CONF_REST_ENABLED: True,
+            CONF_REST_HOST: "192.0.2.80",
+            CONF_REST_USERNAME: "admin",
+            CONF_REST_PASSWORD: "secret",
+        },
+    )
+    entry.add_to_hass(hass)
+    rest_coordinator = MagicMock()
+    rest_coordinator.device_slug = entry.entry_id
+    rest_coordinator.data = None
+    rest_coordinator.last_update_success = False
+    rest_coordinator.client.disconnect = AsyncMock()
+
+    with (
+        patch(
+            "custom_components.webasto_next_modbus.async_get_unit",
+            side_effect=AssertionError("REST-only setup must not initialize Modbus"),
+        ) as get_unit,
+        patch(
+            "custom_components.webasto_next_modbus.build_rest_client",
+            return_value=MagicMock(),
+        ),
+        patch(
+            "custom_components.webasto_next_modbus.WebastoRestCoordinator",
+            return_value=rest_coordinator,
+        ),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        assert entry.runtime_data.bridge is None
+        assert entry.runtime_data.coordinator is None
+        assert entry.runtime_data.rest_coordinator is rest_coordinator
+        get_unit.assert_not_called()
+
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+        rest_coordinator.client.disconnect.assert_awaited_once()

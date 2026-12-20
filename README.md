@@ -21,7 +21,7 @@ The *User ID* sensor (disabled by default) shows the RFID tag of the last chargi
 ## Before you start
 
 - Home Assistant **2026.9** or newer. On older versions, use release [1.4.x](https://github.com/tomwellnitz/Webasto-Next-Modbus/releases) (2026.5 to 2026.8) or 1.1.5.
-- **Modbus TCP must be switched on** in the wallbox web interface, under the expert / installer view. It is off by default.
+- **For live telemetry and control, Modbus TCP must be switched on** in the wallbox web interface, under the expert / installer view. It is off by default. REST-only mode does not require Modbus TCP.
 - Give the wallbox a fixed IP address (a DHCP reservation in your router).
 
 ## Installation
@@ -42,7 +42,19 @@ The *User ID* sensor (disabled by default) shows the RFID tag of the last chargi
 
 ## Setup
 
-Go to **Settings → Devices & services → Add integration**, search for **Webasto Next** and enter:
+Go to **Settings → Devices & services → Add integration** and search for
+**Webasto Next**. First choose whether to enable Modbus TCP:
+
+- **Modbus enabled (default):** enter the wallbox host, port (`502`) and Unit
+  ID (`255`), plus model and variant. This provides live telemetry, Modbus
+  control and the optional REST features.
+- **Modbus disabled (REST-only):** enter the REST API host, username and
+  password, plus model and variant. Host, port and Unit ID are not requested
+  or stored. The integration does not open a Modbus connection, poll or write
+  registers, or start the Life Bit loop. Only features exposed by the REST API
+  are available; live Modbus telemetry and Modbus controls are not.
+
+For Modbus-enabled entries, the connection fields are:
 
 | Field | |
 | :--- | :--- |
