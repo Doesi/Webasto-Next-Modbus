@@ -313,6 +313,9 @@ async def test_options_change_reloads_once(
     with patch.object(hass.config_entries, "async_reload", AsyncMock()) as reload_mock:
         result = await hass.config_entries.options.async_init(loaded_entry.entry_id)
         result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_MODBUS_ENABLED: True}
+        )
+        result = await hass.config_entries.options.async_configure(
             result["flow_id"],
             {
                 CONF_SCAN_INTERVAL: 15,
