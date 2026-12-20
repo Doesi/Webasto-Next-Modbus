@@ -416,6 +416,9 @@ async def test_options_flow_reports_rejected_password(
     aioclient_mock.post(f"{BASE}/login", status=401)
     result = await hass.config_entries.options.async_init(rest_entry.entry_id)
     result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_MODBUS_ENABLED: True}
+    )
+    result = await hass.config_entries.options.async_configure(
         result["flow_id"], {**REST_OPTIONS, CONF_REST_PASSWORD: "wrong"}
     )
 
