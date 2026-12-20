@@ -23,6 +23,7 @@ from pytest_homeassistant.test_util.aiohttp import (
 )
 
 from custom_components.webasto_next_modbus.const import (
+    CONF_MODBUS_ENABLED,
     CONF_MODEL,
     CONF_REST_ENABLED,
     CONF_REST_PASSWORD,
