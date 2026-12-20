@@ -62,8 +62,8 @@ async def async_setup_entry(
     if runtime.coordinator is not None:
         entities.extend(
             [
-                    WebastoConnectivitySensor(runtime.coordinator, host, runtime.device_name),
-                    WebastoChargingSensor(runtime.coordinator, host, runtime.device_name),
+                WebastoConnectivitySensor(runtime.coordinator, host, runtime.device_name),
+                WebastoChargingSensor(runtime.coordinator, host, runtime.device_name),
             ]
         )
     async_add_entities(entities)
