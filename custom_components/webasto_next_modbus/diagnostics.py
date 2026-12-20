@@ -69,10 +69,16 @@ async def async_get_config_entry_diagnostics(
             "last_failure": _iso_or_none(coordinator.last_failure) if coordinator else None,
             "consecutive_failures": coordinator.consecutive_failures if coordinator else None,
             "last_error": _redact_host(
-                coordinator.last_error if coordinator else None, host, rest_host(entry.data, entry.options)
+                coordinator.last_error if coordinator else None,
+                host,
+                rest_host(entry.data, entry.options),
             ),
         },
-        "registers": async_redact_data(dict(coordinator.data or {}), TO_REDACT) if coordinator else {},
+        "registers": (
+            async_redact_data(dict(coordinator.data or {}), TO_REDACT)
+            if coordinator
+            else {}
+        ),
         "rest": {
             "enabled": rest is not None,
             "last_update_success": rest.last_update_success if rest is not None else None,
