@@ -267,6 +267,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: WebastoConfigEntry) -> b
                 charging_fallback_current=max_current if charging_control else None,
             )
             if charging_control:
+
                 @callback
                 def _charging_hold_changed() -> None:
                     assert bridge is not None
