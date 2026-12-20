@@ -372,6 +372,7 @@ async def test_options_flow_reenables_modbus_with_endpoint_validation() -> None:
             "custom_components.webasto_next_modbus.config_flow._async_validate_modbus_endpoint",
             AsyncMock(),
         ) as validate,
+        patch.object(flow.hass.config_entries, "async_update_entry") as update_entry,
     ):
         result = await flow.async_step_enable_modbus(
             {CONF_HOST: "192.0.2.80", CONF_PORT: DEFAULT_PORT, CONF_UNIT_ID: DEFAULT_UNIT_ID}
@@ -380,7 +381,7 @@ async def test_options_flow_reenables_modbus_with_endpoint_validation() -> None:
     validate.assert_awaited_once()
     assert result.get("type") == FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_MODBUS_ENABLED] is True
-    assert entry.data[CONF_HOST] == "192.0.2.80"
+    assert update_entry.call_args.kwargs["data"][CONF_HOST] == "192.0.2.80"
 
 
 async def test_options_flow_updates_interval() -> None:
