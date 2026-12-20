@@ -75,9 +75,7 @@ async def async_get_config_entry_diagnostics(
             ),
         },
         "registers": (
-            async_redact_data(dict(coordinator.data or {}), TO_REDACT)
-            if coordinator
-            else {}
+            async_redact_data(dict(coordinator.data or {}), TO_REDACT) if coordinator else {}
         ),
         "rest": {
             "enabled": rest is not None,
