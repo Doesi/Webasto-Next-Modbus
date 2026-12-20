@@ -227,9 +227,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: WebastoConfigEntry) -> b
             port = int(entry.data[CONF_PORT])
             unit_id = int(entry.data[CONF_UNIT_ID])
             try:
-                unit = async_get_unit(
-                    hass, entry, ModbusTcpParams(host=host, port=port), unit_id
-                )
+                unit = async_get_unit(hass, entry, ModbusTcpParams(host=host, port=port), unit_id)
             except HomeAssistantError as err:
                 raise ConfigEntryNotReady(
                     translation_domain=DOMAIN,
@@ -296,9 +294,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: WebastoConfigEntry) -> b
             await bridge.start_life_bit_loop(_create_background_task)
 
         if (rest_client := build_rest_client(hass, entry, model)) is not None:
-            rest_coordinator = WebastoRestCoordinator(
-                hass, entry, rest_client, device_slug, model
-            )
+            rest_coordinator = WebastoRestCoordinator(hass, entry, rest_client, device_slug, model)
 
         entry.runtime_data = RuntimeData(
             bridge=bridge,
@@ -591,9 +587,7 @@ def _require_modbus_runtime(
     """Return the Modbus runtime or raise a translated service error."""
 
     if runtime.bridge is None or runtime.coordinator is None:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN, translation_key="modbus_disabled"
-        )
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="modbus_disabled")
     return runtime.bridge, runtime.coordinator
 
 
