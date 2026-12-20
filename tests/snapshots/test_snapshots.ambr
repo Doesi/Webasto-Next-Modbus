@@ -4,6 +4,7 @@
     'config_entry': dict({
       'data': dict({
         'host': '**REDACTED**',
+        'modbus_enabled': True,
         'model': 'next',
         'port': 502,
         'scan_interval': 10,
@@ -105,6 +106,7 @@
     'config_entry': dict({
       'data': dict({
         'host': '**REDACTED**',
+        'modbus_enabled': True,
         'model': 'unite',
         'port': 502,
         'scan_interval': 10,
