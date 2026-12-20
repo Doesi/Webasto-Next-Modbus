@@ -13,7 +13,6 @@
   Modbus host, port and unit ID from the stored configuration, and switching
   back validates the Modbus endpoint before enabling it.
 
-
 ### Added
 
 - **Unite settings from the REST API, read-only.** *Authorization mode* is a sensor (RFID list, any RFID card, autostart or the OCPP backend); with *Accept all RFID cards* or *Autostart*, turning free charging off does not keep others from charging. Disabled by default: the operation mode, installation current limit, load shedding minimum current, unbalanced load maximum current and load management mode as sensors; off-peak charging on weekends and unbalanced load detection as binary sensors. Home Assistant cannot change these settings ([#195](https://github.com/tomwellnitz/Webasto-Next-Modbus/pull/195), thanks to [@beschoenen](https://github.com/beschoenen)).
