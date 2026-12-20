@@ -4,7 +4,6 @@
     'config_entry': dict({
       'data': dict({
         'host': '**REDACTED**',
-        'modbus_enabled': True,
         'model': 'next',
         'port': 502,
         'scan_interval': 10,
@@ -83,7 +82,7 @@
         'signal_voltage_l2': None,
         'signal_voltage_l3': None,
         'total_charging_sessions': None,
-        'unbalanced_load_detection': None,
+        'unbalanced_load_detection': False,
         'unbalanced_load_max_current': None,
         'wifi_hotspot_enabled': None,
       }),
@@ -96,6 +95,7 @@
       'last_failure': None,
       'last_success': '<timestamp>',
       'max_current': 32,
+      'modbus_enabled': True,
       'model': 'next',
       'variant': '22kw',
     }),
@@ -106,7 +106,6 @@
     'config_entry': dict({
       'data': dict({
         'host': '**REDACTED**',
-        'modbus_enabled': True,
         'model': 'unite',
         'port': 502,
         'scan_interval': 10,
@@ -219,6 +218,7 @@
       'last_failure': None,
       'last_success': '<timestamp>',
       'max_current': 32,
+      'modbus_enabled': True,
       'model': 'unite',
       'variant': '22kw',
     }),
