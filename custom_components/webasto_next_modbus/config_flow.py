@@ -89,11 +89,7 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_MODBUS_ENABLED, default=DEFAULT_MODBUS_ENABLED
-                    ): bool
-                }
+                {vol.Required(CONF_MODBUS_ENABLED, default=DEFAULT_MODBUS_ENABLED): bool}
             ),
         )
 
@@ -105,9 +101,7 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             host = str(user_input[CONF_REST_HOST]).strip()
-            username = str(
-                user_input.get(CONF_REST_USERNAME, DEFAULT_REST_USERNAME)
-            ).strip()
+            username = str(user_input.get(CONF_REST_USERNAME, DEFAULT_REST_USERNAME)).strip()
             password = str(user_input.get(CONF_REST_PASSWORD, ""))
             model = str(user_input.get(CONF_MODEL, DEFAULT_MODEL))
             if not _is_valid_rest_host(host):
@@ -468,14 +462,10 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         schema = vol.Schema(
             {
-                vol.Required(
-                    CONF_REST_HOST, default=current_host
-                ): selector.TextSelector(
+                vol.Required(CONF_REST_HOST, default=current_host): selector.TextSelector(
                     selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
                 ),
-                vol.Required(
-                    CONF_REST_USERNAME, default=current_username
-                ): selector.TextSelector(
+                vol.Required(CONF_REST_USERNAME, default=current_username): selector.TextSelector(
                     selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
                 ),
                 vol.Optional(CONF_REST_PASSWORD): selector.TextSelector(
@@ -488,9 +478,7 @@ class WebastoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
         if user_input is not None:
             schema = self.add_suggested_values_to_schema(schema, user_input)
-        return self.async_show_form(
-            step_id="reconfigure_rest", data_schema=schema, errors=errors
-        )
+        return self.async_show_form(step_id="reconfigure_rest", data_schema=schema, errors=errors)
 
     async def async_step_reauth(
         self, entry_data: Mapping[str, Any]
@@ -599,11 +587,7 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
             return self.async_show_form(
                 step_id="init",
                 data_schema=vol.Schema(
-                    {
-                        vol.Required(
-                            CONF_MODBUS_ENABLED, default=current_modbus_enabled
-                        ): bool
-                    }
+                    {vol.Required(CONF_MODBUS_ENABLED, default=current_modbus_enabled): bool}
                 ),
             )
         if set(user_input) == {CONF_MODBUS_ENABLED}:
@@ -781,12 +765,12 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
             CONF_REST_USERNAME,
             entry.data.get(CONF_REST_USERNAME, DEFAULT_REST_USERNAME),
         )
-        password = entry.options.get(
-            CONF_REST_PASSWORD, entry.data.get(CONF_REST_PASSWORD, "")
-        )
-        if user_input is None and entry.options.get(
-            CONF_REST_ENABLED, entry.data.get(CONF_REST_ENABLED, False)
-        ) and password:
+        password = entry.options.get(CONF_REST_PASSWORD, entry.data.get(CONF_REST_PASSWORD, ""))
+        if (
+            user_input is None
+            and entry.options.get(CONF_REST_ENABLED, entry.data.get(CONF_REST_ENABLED, False))
+            and password
+        ):
             user_input = {
                 CONF_REST_HOST: host,
                 CONF_REST_USERNAME: username,
@@ -860,9 +844,7 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
                 ),
             }
         )
-        return self.async_show_form(
-            step_id="disable_modbus", data_schema=schema, errors=errors
-        )
+        return self.async_show_form(step_id="disable_modbus", data_schema=schema, errors=errors)
 
     async def async_step_enable_modbus(
         self, user_input: Mapping[str, Any] | None = None
@@ -887,7 +869,7 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
                         ),
                     },
                 )
-            except (CannotConnect, TimeoutError):
+            except CannotConnect, TimeoutError:
                 errors["base"] = "cannot_connect"
             else:
                 new_data = dict(entry.data)
@@ -915,9 +897,9 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
                 vol.Required(CONF_HOST, default=entry.data.get(CONF_HOST, "")): vol.All(
                     str, vol.Length(min=1)
                 ),
-                vol.Required(
-                    CONF_PORT, default=entry.data.get(CONF_PORT, DEFAULT_PORT)
-                ): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
+                vol.Required(CONF_PORT, default=entry.data.get(CONF_PORT, DEFAULT_PORT)): vol.All(
+                    vol.Coerce(int), vol.Range(min=1, max=65535)
+                ),
                 vol.Required(
                     CONF_UNIT_ID, default=entry.data.get(CONF_UNIT_ID, DEFAULT_UNIT_ID)
                 ): selector.NumberSelector(
@@ -929,14 +911,10 @@ class WebastoOptionsFlow(config_entries.OptionsFlow):
         )
         if user_input is not None:
             schema = self.add_suggested_values_to_schema(schema, user_input)
-        return self.async_show_form(
-            step_id="enable_modbus", data_schema=schema, errors=errors
-        )
+        return self.async_show_form(step_id="enable_modbus", data_schema=schema, errors=errors)
 
 
-async def _async_validate_modbus_endpoint(
-    hass: HomeAssistant, data: Mapping[str, Any]
-) -> None:
+async def _async_validate_modbus_endpoint(hass: HomeAssistant, data: Mapping[str, Any]) -> None:
     """Validate a Modbus endpoint with one test read."""
 
     host = data[CONF_HOST]
