@@ -82,7 +82,7 @@
         'signal_voltage_l2': None,
         'signal_voltage_l3': None,
         'total_charging_sessions': None,
-        'unbalanced_load_detection': False,
+        'unbalanced_load_detection': None,
         'unbalanced_load_max_current': None,
         'wifi_hotspot_enabled': None,
       }),
