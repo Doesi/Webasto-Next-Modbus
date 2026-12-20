@@ -271,7 +271,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: WebastoConfigEntry) -> b
             if charging_control:
                 @callback
                 def _charging_hold_changed() -> None:
-                    assert bridge is not None and coordinator is not None
+                    assert bridge is not None
+                    assert coordinator is not None
                     entry.async_create_task(
                         hass,
                         hold_store.async_save(bridge.charging_hold.as_dict()),
