@@ -380,7 +380,7 @@ async def test_options_flow_reenables_modbus_with_endpoint_validation() -> None:
     validate.assert_awaited_once()
     assert result.get("type") == FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_MODBUS_ENABLED] is True
-    assert result["data"][CONF_HOST] == "192.0.2.80"
+    assert entry.data[CONF_HOST] == "192.0.2.80"
 
 
 async def test_options_flow_updates_interval() -> None:
